@@ -1,89 +1,144 @@
 /*
- * Overview Page (/app) — Step 2 summary view showing derived store numbers across all 4 modules.
+ * Overview / home dashboard (route: /app)
+ * Drop this file into src/pages/OverviewPage.tsx.
+ * Pulls one summary from each feature so the app feels connected.
  */
-import { Link } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
-import { getLatestUsageSummary } from '@/lib/rules';
+import { calculateTargetComparison, getLatestUsageSummary } from '@/lib/rules';
+
+const CARD = 'rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm';
+
+const LEVEL_COLOR = {
+  Stable: 'bg-[#B6FF3B] text-[#0B3D2E]',
+  Watch: 'bg-amber-200 text-amber-900',
+  Critical: 'bg-red-200 text-red-800',
+} as const;
 
 export function OverviewPage() {
-  const { state, ecoScore, activePoints, communityProgress, controlMetrics } = useGreenBlockStore();
-  const latestHousehold = getLatestUsageSummary(
-    state.usageEntries,
-    'household',
-    'daily',
-    state.activeResidentId
-  );
-  const openReports = state.reports.filter((r) => r.status !== 'Completed').length;
+  const { state, ecoScore, activePoints, activeChallenges, rankedResidents, controlMetrics } = useGreenBlockStore();
+
+  const me = rankedResidents.find((r) => r.id === state.activeResidentId);
+  const openReports = state.reports.filter((r) => r.status !== 'Completed');
+  const pending = state.reports.filter((r) => r.status === 'Pending').length;
+  const hh = state.targets.household;
+
+  const today = getLatestUsageSummary(state.usageEntries, 'household', 'daily', state.activeResidentId);
+  const waterCmp = calculateTargetComparison(today.water, hh.dailyWaterLiters);
+  const powerCmp = calculateTargetComparison(today.electricity, hh.dailyElectricityKwh);
+
+  const joined = activeChallenges.filter((c) => c.joined);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-primary">Neighborhood Overview</h1>
-        <p className="text-sm text-muted-foreground">
-          Mode: <strong className="capitalize">{state.role}</strong> · Derived Points:{' '}
-          <strong>{activePoints} pts</strong> · All totals recalculate live from records.
-        </p>
+      <div className="rounded-3xl bg-[#0B3D2E] p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div>
+            <h1 className="text-2xl font-bold sm:text-3xl">Your neighbourhood today</h1>
+            <p className="mt-1 max-w-md text-sm text-white/75">
+              One view of waste, water, electricity and challenges. Every number updates when records change.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-sm">
+              <span className="rounded-full bg-white/10 px-3 py-1">Points: {activePoints}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1">Rank: {me ? `#${me.rank}` : '-'}</span>
+              <span className={`rounded-full px-3 py-1 font-semibold ${LEVEL_COLOR[controlMetrics.overallLevel]}`}>
+                Resource level: {controlMetrics.overallLevel}
+              </span>
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-6xl font-extrabold text-[#B6FF3B]">{ecoScore}</div>
+            <div className="text-sm text-white/75">Eco score out of 100</div>
+          </div>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Waste Reports</CardTitle>
-            <CardDescription>{state.reports.length} total reports</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-2xl font-bold">{openReports} open</p>
-            <Link to="/app/waste">
-              <Button size="sm" variant="outline">Open Waste Map</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 md:grid-cols-3">
+        {/* Waste */}
+        <div className={CARD}>
+          <h2 className="font-bold text-[#0B3D2E]">Waste reports</h2>
+          <div className="mt-2 text-4xl font-bold text-[#0B3D2E]">{openReports.length}</div>
+          <p className="text-sm text-[#0B3D2E]/70">open reports, {pending} still waiting for a crew</p>
+          <a href="/app/waste" className="mt-4 inline-block rounded-full bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-[#B6FF3B] hover:opacity-90">
+            Open waste map
+          </a>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Water &amp; Electricity</CardTitle>
-            <CardDescription>Latest daily household log</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-2xl font-bold">
-              {latestHousehold.water} L · {latestHousehold.electricity} kWh
+        {/* Usage */}
+        <div className={CARD}>
+          <h2 className="font-bold text-[#0B3D2E]">Latest day of use</h2>
+          <div className="mt-3 space-y-2 text-sm text-[#0B3D2E]">
+            <div className="flex items-center justify-between">
+              <span>Water: {today.water.toLocaleString()} L</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${waterCmp.isUnderOrEqual ? 'bg-[#B6FF3B]/60' : 'bg-red-100 text-red-700'}`}>
+                {waterCmp.label}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Electricity: {today.electricity.toLocaleString()} kWh</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${powerCmp.isUnderOrEqual ? 'bg-[#B6FF3B]/60' : 'bg-red-100 text-red-700'}`}>
+                {powerCmp.label}
+              </span>
+            </div>
+          </div>
+          <a href="/app/tracker" className="mt-4 inline-block rounded-full bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-[#B6FF3B] hover:opacity-90">
+            Open tracker
+          </a>
+        </div>
+
+        {/* Challenges */}
+        <div className={CARD}>
+          <h2 className="font-bold text-[#0B3D2E]">Your challenges</h2>
+          {joined.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-[#F6FBF4] p-3 text-sm text-[#0B3D2E]/70">
+              You have not joined a challenge yet. Join one to start earning bonus points.
             </p>
-            <Link to="/app/tracker">
-              <Button size="sm" variant="outline">Open Tracker</Button>
-            </Link>
-          </CardContent>
-        </Card>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {joined.map((c) => (
+                <li key={c.id}>
+                  <div className="flex justify-between text-sm text-[#0B3D2E]">
+                    <span>{c.title}</span>
+                    <span>
+                      {c.progress}/{c.target}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#0B3D2E]/10">
+                    <div
+                      className="h-full rounded-full bg-[#0B3D2E] transition-all duration-700"
+                      style={{ width: `${Math.round((c.progress / Math.max(1, c.target)) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <a href="/app/community" className="mt-4 inline-block rounded-full bg-[#0B3D2E] px-4 py-2 text-sm font-semibold text-[#B6FF3B] hover:opacity-90">
+            Open challenges
+          </a>
+        </div>
+      </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Challenges &amp; Eco Score</CardTitle>
-            <CardDescription>{state.challenges.length} active challenges</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-2xl font-bold">
-              {ecoScore}/100 ({communityProgress.percent}% goal)
-            </p>
-            <Link to="/app/community">
-              <Button size="sm" variant="outline">Open Challenges</Button>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Control System</CardTitle>
-            <CardDescription>Latveria Resource Stability</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-2xl font-bold">{controlMetrics.overallLevel}</p>
-            <Link to="/app/control">
-              <Button size="sm" variant="outline">Open Control Room</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      {/* Activity feed */}
+      <div className={CARD}>
+        <h2 className="font-bold text-[#0B3D2E]">Recent activity</h2>
+        {state.activities.length === 0 ? (
+          <p className="mt-3 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
+            Nothing yet. Report waste or log a reading to see activity here.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-[#0B3D2E]/10">
+            {state.activities.slice(0, 6).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-[#0B3D2E]">
+                <span>{a.message}</span>
+                <span className="text-xs text-[#0B3D2E]/60">{new Date(a.createdAt).toLocaleString()}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
 }
+
+export default OverviewPage;
