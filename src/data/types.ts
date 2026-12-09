@@ -1,5 +1,7 @@
 /*
- * Shared TypeScript types for all GreenBlock features (waste, usage tracker, challenges).
+ * Shared TypeScript types for all GreenBlock records and derived summaries.
+ * Core rule: points, totals, rankings, Eco Score, and stability are NEVER stored here;
+ * they are always derived from raw records (reports, usageEntries, manualChallengeLogs).
  */
 
 export type UserRole = 'resident' | 'staff';
@@ -19,6 +21,7 @@ export interface WasteReport {
   y: number;
   status: ReportStatus;
   photoDataUrl?: string;
+  reportedById: string;
   reportedBy: string;
   createdAt: string;
   updatedAt: string;
@@ -32,10 +35,36 @@ export interface UsageEntry {
   /** ISO date string YYYY-MM-DD */
   date: string;
   scope: UsageScope;
+  /** Which resident logged this entry (used to derive household points). */
+  residentId?: string;
+  blockId?: string;
   waterLiters: number;
   electricityKwh: number;
-  /** Tracks whether the +30 daily target bonus was already awarded for this entry. */
-  targetBonusAwarded?: boolean;
+  /** True when this entry has been edited/corrected at least once. */
+  corrected?: boolean;
+}
+
+export interface CorrectionLogEntry {
+  id: string;
+  entryId: string;
+  date: string;
+  scope: UsageScope;
+  oldWaterLiters: number;
+  newWaterLiters: number;
+  oldElectricityKwh: number;
+  newElectricityKwh: number;
+  reason: string;
+  correctedAt: string;
+}
+
+export interface CorrectionSummary {
+  log: CorrectionLogEntry;
+  pointsBefore: number;
+  pointsAfter: number;
+  rankBefore: number;
+  rankAfter: number;
+  blockRankBefore: number;
+  blockRankAfter: number;
 }
 
 export interface ScopeTargets {
@@ -49,51 +78,77 @@ export type TargetsByScope = Record<UsageScope, ScopeTargets>;
 
 export type ChallengeCategory = 'Plastic' | 'Water' | 'Electricity' | 'Community';
 
-export interface Challenge {
+export interface ChallengeDefinition {
   id: string;
   title: string;
   description: string;
   category: ChallengeCategory;
-  joined: boolean;
-  completed: boolean;
-  progress: number;
   target: number;
   unitLabel: string;
   rewardPoints: number;
-  /** Optional trigger tag so reporting waste or beating usage goals advances it automatically. */
+  /** Links raw records (waste reports or days beating daily target) automatically. */
   autoTrigger?: 'report_waste' | 'beat_target';
+}
+
+export interface ChallengeActionRecord {
+  id: string;
+  challengeId: string;
+  residentId: string;
+  createdAt: string;
+}
+
+export interface DerivedChallenge extends ChallengeDefinition {
+  joined: boolean;
+  progress: number;
+  completed: boolean;
 }
 
 export interface BlockInfo {
   id: string;
   name: string;
-  basePoints: number;
 }
 
 export interface ResidentProfile {
   id: string;
   name: string;
   blockId: string;
-  basePoints: number;
   isCurrentUser?: boolean;
 }
 
 export interface ActivityEvent {
   id: string;
   message: string;
-  pointsDelta: number;
-  source: 'waste' | 'tracker' | 'challenge' | 'staff';
+  source: 'waste' | 'tracker' | 'challenge' | 'staff' | 'correction';
   createdAt: string;
+}
+
+export type SustainabilityLevel = 'Stable' | 'Watch' | 'Critical';
+
+export interface ControlMetrics {
+  waterStability: number;
+  energyStability: number;
+  overallLevel: SustainabilityLevel;
+  waterOverTarget: boolean;
+  energyOverTarget: boolean;
+  recentAvgWater: number;
+  recentAvgElectricity: number;
+  dailyWaterTarget: number;
+  dailyElectricityTarget: number;
+  warnings: string[];
 }
 
 export interface GreenBlockState {
   role: UserRole;
   activeResidentId: string;
-  points: number;
   reports: WasteReport[];
   usageEntries: UsageEntry[];
+  correctionLogs: CorrectionLogEntry[];
   targets: TargetsByScope;
-  challenges: Challenge[];
+  challenges: ChallengeDefinition[];
+  /** Challenge IDs joined by each resident (keyed by residentId). */
+  joinedChallengesByResident: Record<string, string[]>;
+  /** Explicit manual check-in records for challenges. */
+  manualChallengeActions: ChallengeActionRecord[];
   blocks: BlockInfo[];
   residents: ResidentProfile[];
   activities: ActivityEvent[];

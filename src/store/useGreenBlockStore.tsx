@@ -1,13 +1,17 @@
 /*
  * Central GreenBlock state store (React Context).
- * Holds all app data, saves to localStorage, and connects waste reports,
- * water/electricity targets, challenges, points, and the top-bar Eco Score.
+ * Stores ONLY raw records in localStorage and derives all points, rankings,
+ * challenges, Eco Score, and control-room stability live from rules.ts.
  */
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { PLANTED_TYPO_ENTRY_ID } from '@/data/sampleData';
 import {
   ActivityEvent,
-  Challenge,
+  ControlMetrics,
+  CorrectionLogEntry,
+  CorrectionSummary,
+  DerivedChallenge,
   GreenBlockState,
   ReportStatus,
   UsagePeriod,
@@ -18,10 +22,12 @@ import {
 } from '@/data/types';
 import {
   calculateEcoScore,
+  deriveChallengesForResident,
+  deriveControlMetrics,
+  deriveResidentPoints,
   getCommunityProgress,
   getSortedBlocks,
   getSortedResidents,
-  POINT_RULES,
   RankedBlock,
   RankedResident,
 } from '@/lib/rules';
@@ -50,18 +56,30 @@ export interface AddUsageInput {
 
 interface GreenBlockContextValue {
   state: GreenBlockState;
+  activePoints: number;
+  activeChallenges: DerivedChallenge[];
   ecoScore: number;
+  controlMetrics: ControlMetrics;
   rankedBlocks: RankedBlock[];
   rankedResidents: RankedResident[];
   communityProgress: { totalPoints: number; goalPoints: number; percent: number };
   storageError: string | null;
   lastNotice: string | null;
+  lastCorrectionSummary: CorrectionSummary | null;
   dismissStorageError: () => void;
   dismissNotice: () => void;
+  clearCorrectionSummary: () => void;
   setRole: (role: UserRole) => void;
   addReport: (input: AddReportInput) => void;
   updateReportStatus: (reportId: string, nextStatus: ReportStatus) => void;
   addUsageLog: (input: AddUsageInput) => void;
+  correctUsageEntry: (
+    entryId: string,
+    newWaterLiters: number,
+    newElectricityKwh: number,
+    reason: string
+  ) => void;
+  applyDemoCorrection: () => void;
   updateTarget: (
     scope: UsageScope,
     period: UsagePeriod,
@@ -75,43 +93,10 @@ interface GreenBlockContextValue {
 
 const GreenBlockContext = createContext<GreenBlockContextValue | null>(null);
 
-/** Advances matching joined challenges and awards +50 pts when a challenge finishes. */
-function applyChallengeProgress(
-  challenges: Challenge[],
-  trigger: 'report_waste' | 'beat_target'
-): { nextChallenges: Challenge[]; bonusPoints: number; completedTitles: string[] } {
-  let bonusPoints = 0;
-  const completedTitles: string[] = [];
-
-  const nextChallenges = challenges.map((ch) => {
-    if (!ch.joined || ch.completed || ch.autoTrigger !== trigger) {
-      return ch;
-    }
-    const nextProgress = Math.min(ch.target, ch.progress + 1);
-    const justCompleted = nextProgress >= ch.target;
-    if (justCompleted) {
-      bonusPoints += POINT_RULES.COMPLETE_CHALLENGE;
-      completedTitles.push(ch.title);
-    }
-    return {
-      ...ch,
-      progress: nextProgress,
-      completed: justCompleted,
-    };
-  });
-
-  return { nextChallenges, bonusPoints, completedTitles };
-}
-
-function makeActivity(
-  message: string,
-  pointsDelta: number,
-  source: ActivityEvent['source']
-): ActivityEvent {
+function makeActivity(message: string, source: ActivityEvent['source']): ActivityEvent {
   return {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     message,
-    pointsDelta,
     source,
     createdAt: new Date().toISOString(),
   };
@@ -121,6 +106,7 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
   const [state, setState] = useState<GreenBlockState>(() => loadGreenBlockState());
   const [storageError, setStorageError] = useState<string | null>(null);
   const [lastNotice, setLastNotice] = useState<string | null>(null);
+  const [lastCorrectionSummary, setLastCorrectionSummary] = useState<CorrectionSummary | null>(null);
 
   useEffect(() => {
     const result = saveGreenBlockState(state);
@@ -136,50 +122,43 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
   const addReport = (input: AddReportInput) => {
     setState((prev) => {
       const activeUser = prev.residents.find((r) => r.id === prev.activeResidentId);
+      const pointsBefore = deriveResidentPoints(prev, prev.activeResidentId);
       const now = new Date().toISOString();
+
       const newReport: WasteReport = {
         id: `rep-${Date.now()}`,
         title: input.title.trim() || `${input.category} waste near ${input.location}`,
         category: input.category,
-        location: input.location,
+        location: input.location.trim() || 'Neighborhood Block',
         blockId: input.blockId,
         x: input.x,
         y: input.y,
         status: 'Pending',
         photoDataUrl: input.photoDataUrl,
+        reportedById: prev.activeResidentId,
         reportedBy: activeUser?.name ?? 'Resident',
         createdAt: now,
         updatedAt: now,
       };
 
-      const { nextChallenges, bonusPoints, completedTitles } = applyChallengeProgress(
-        prev.challenges,
-        'report_waste'
-      );
-
-      const earned = POINT_RULES.REPORT_WASTE + bonusPoints;
-      const newActivities: ActivityEvent[] = [
-        makeActivity(`Reported ${input.category} issue at ${input.location}`, POINT_RULES.REPORT_WASTE, 'waste'),
-      ];
-      for (const title of completedTitles) {
-        newActivities.unshift(
-          makeActivity(`Completed challenge: ${title}`, POINT_RULES.COMPLETE_CHALLENGE, 'challenge')
-        );
-      }
-
-      setLastNotice(
-        bonusPoints > 0
-          ? `+${earned} pts! Waste reported and challenge completed.`
-          : `+${POINT_RULES.REPORT_WASTE} pts awarded for reporting ${input.category} waste.`
-      );
-
-      return {
+      const nextState: GreenBlockState = {
         ...prev,
-        points: prev.points + earned,
         reports: [newReport, ...prev.reports],
-        challenges: nextChallenges,
-        activities: [...newActivities, ...prev.activities].slice(0, 30),
+        activities: [
+          makeActivity(`Reported ${input.category} issue at ${newReport.location}`, 'waste'),
+          ...prev.activities,
+        ].slice(0, 30),
       };
+
+      const pointsAfter = deriveResidentPoints(nextState, prev.activeResidentId);
+      const delta = pointsAfter - pointsBefore;
+      setLastNotice(
+        delta > 0
+          ? `Report saved! Derived points increased by +${delta} pts.`
+          : 'Waste report saved to map.'
+      );
+
+      return nextState;
     });
   };
 
@@ -194,17 +173,13 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
           : r
       );
 
-      setLastNotice(`Report marked as ${nextStatus}. Eco Score updated.`);
+      setLastNotice(`Report marked as ${nextStatus}. Map pin and Eco Score updated.`);
 
       return {
         ...prev,
         reports: updatedReports,
         activities: [
-          makeActivity(
-            `Staff updated "${target.title}" to ${nextStatus}`,
-            0,
-            'staff'
-          ),
+          makeActivity(`Staff updated "${target.title}" to ${nextStatus}`, 'staff'),
           ...prev.activities,
         ].slice(0, 30),
       };
@@ -213,47 +188,15 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
 
   const addUsageLog = (input: AddUsageInput) => {
     setState((prev) => {
-      const scopeTargets = prev.targets[input.scope];
-      const beatWater = input.waterLiters <= scopeTargets.dailyWaterLiters;
-      const beatPower = input.electricityKwh <= scopeTargets.dailyElectricityKwh;
-      const beatBoth = beatWater && beatPower;
+      const pointsBefore = deriveResidentPoints(prev, prev.activeResidentId);
+      const activeUser = prev.residents.find((r) => r.id === prev.activeResidentId);
 
       const existing = prev.usageEntries.find(
-        (e) => e.date === input.date && e.scope === input.scope
+        (e) =>
+          e.date === input.date &&
+          e.scope === input.scope &&
+          (input.scope === 'building' || e.residentId === prev.activeResidentId)
       );
-      const alreadyAwarded = existing?.targetBonusAwarded ?? false;
-      const shouldAwardTargetBonus = beatBoth && !alreadyAwarded;
-
-      let bonusPoints = shouldAwardTargetBonus ? POINT_RULES.BEAT_DAILY_TARGET : 0;
-      let nextChallenges = prev.challenges;
-      const newActivities: ActivityEvent[] = [];
-
-      if (shouldAwardTargetBonus) {
-        const res = applyChallengeProgress(prev.challenges, 'beat_target');
-        nextChallenges = res.nextChallenges;
-        bonusPoints += res.bonusPoints;
-
-        newActivities.push(
-          makeActivity(
-            `Beat daily ${input.scope} saving goal (${input.date})`,
-            POINT_RULES.BEAT_DAILY_TARGET,
-            'tracker'
-          )
-        );
-        for (const title of res.completedTitles) {
-          newActivities.unshift(
-            makeActivity(`Completed challenge: ${title}`, POINT_RULES.COMPLETE_CHALLENGE, 'challenge')
-          );
-        }
-      } else {
-        newActivities.push(
-          makeActivity(
-            `Logged ${input.scope} usage for ${input.date}: ${input.waterLiters}L, ${input.electricityKwh} kWh`,
-            0,
-            'tracker'
-          )
-        );
-      }
 
       const updatedEntries = existing
         ? prev.usageEntries.map((e) =>
@@ -262,36 +205,130 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
                   ...e,
                   waterLiters: input.waterLiters,
                   electricityKwh: input.electricityKwh,
-                  targetBonusAwarded: e.targetBonusAwarded || shouldAwardTargetBonus,
                 }
               : e
           )
         : [
             ...prev.usageEntries,
             {
-              id: `usage-${input.scope}-${input.date}`,
+              id: `usage-${input.scope}-${input.date}-${Date.now()}`,
               date: input.date,
               scope: input.scope,
+              residentId: input.scope === 'household' ? prev.activeResidentId : undefined,
+              blockId: activeUser?.blockId ?? 'block-a',
               waterLiters: input.waterLiters,
               electricityKwh: input.electricityKwh,
-              targetBonusAwarded: shouldAwardTargetBonus,
             },
           ];
 
+      const nextState: GreenBlockState = {
+        ...prev,
+        usageEntries: updatedEntries,
+        activities: [
+          makeActivity(
+            `Logged ${input.scope} usage (${input.date}): ${input.waterLiters}L, ${input.electricityKwh} kWh`,
+            'tracker'
+          ),
+          ...prev.activities,
+        ].slice(0, 30),
+      };
+
+      const pointsAfter = deriveResidentPoints(nextState, prev.activeResidentId);
+      const delta = pointsAfter - pointsBefore;
       setLastNotice(
-        shouldAwardTargetBonus
-          ? `+${bonusPoints} pts! Usage stayed under your saving goal.`
+        delta > 0
+          ? `Saved ${input.scope} usage! +${delta} pts earned for beating daily goals.`
           : `Saved ${input.scope} usage for ${input.date}.`
       );
 
-      return {
-        ...prev,
-        points: prev.points + bonusPoints,
-        usageEntries: updatedEntries,
-        challenges: nextChallenges,
-        activities: [...newActivities, ...prev.activities].slice(0, 30),
-      };
+      return nextState;
     });
+  };
+
+  const correctUsageEntry = (
+    entryId: string,
+    newWaterLiters: number,
+    newElectricityKwh: number,
+    reason: string
+  ) => {
+    setState((prev) => {
+      const target = prev.usageEntries.find((e) => e.id === entryId);
+      if (!target) return prev;
+
+      const targetResidentId = target.residentId ?? prev.activeResidentId;
+      const residentsBefore = getSortedResidents(prev);
+      const blocksBefore = getSortedBlocks(prev);
+      const userBefore = residentsBefore.find((r) => r.id === targetResidentId);
+      const blockBefore = blocksBefore.find((b) => b.id === (target.blockId ?? userBefore?.blockId));
+
+      const logEntry: CorrectionLogEntry = {
+        id: `corr-${Date.now()}`,
+        entryId: target.id,
+        date: target.date,
+        scope: target.scope,
+        oldWaterLiters: target.waterLiters,
+        newWaterLiters,
+        oldElectricityKwh: target.electricityKwh,
+        newElectricityKwh,
+        reason: reason.trim() || 'Usage reading corrected',
+        correctedAt: new Date().toISOString(),
+      };
+
+      const nextState: GreenBlockState = {
+        ...prev,
+        usageEntries: prev.usageEntries.map((e) =>
+          e.id === entryId
+            ? {
+                ...e,
+                waterLiters: newWaterLiters,
+                electricityKwh: newElectricityKwh,
+                corrected: true,
+              }
+            : e
+        ),
+        correctionLogs: [logEntry, ...prev.correctionLogs],
+        activities: [
+          makeActivity(
+            `Corrected ${target.date} (${target.scope}): ${target.waterLiters}L/${target.electricityKwh}kWh → ${newWaterLiters}L/${newElectricityKwh}kWh`,
+            'correction'
+          ),
+          ...prev.activities,
+        ].slice(0, 30),
+      };
+
+      const residentsAfter = getSortedResidents(nextState);
+      const blocksAfter = getSortedBlocks(nextState);
+      const userAfter = residentsAfter.find((r) => r.id === targetResidentId);
+      const blockAfter = blocksAfter.find((b) => b.id === (target.blockId ?? userAfter?.blockId));
+
+      const summary: CorrectionSummary = {
+        log: logEntry,
+        pointsBefore: userBefore?.totalPoints ?? 0,
+        pointsAfter: userAfter?.totalPoints ?? 0,
+        rankBefore: userBefore?.rank ?? 1,
+        rankAfter: userAfter?.rank ?? 1,
+        blockRankBefore: blockBefore?.rank ?? 1,
+        blockRankAfter: blockAfter?.rank ?? 1,
+      };
+
+      setLastCorrectionSummary(summary);
+      const diff = summary.pointsAfter - summary.pointsBefore;
+      setLastNotice(
+        `Record corrected (${diff >= 0 ? `+${diff}` : diff} pts). Totals, rank, and Eco Score recalculated.`
+      );
+
+      return nextState;
+    });
+  };
+
+  /** Calls the exact same correctUsageEntry() function on the planted wrong sample record. */
+  const applyDemoCorrection = () => {
+    correctUsageEntry(
+      PLANTED_TYPO_ENTRY_ID,
+      290,
+      22.5,
+      'Demo correction: fixed meter typo (missing leading digit on evening reading)'
+    );
   };
 
   const updateTarget = (
@@ -324,49 +361,65 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
   };
 
   const joinChallenge = (challengeId: string) => {
-    setState((prev) => ({
-      ...prev,
-      challenges: prev.challenges.map((c) =>
-        c.id === challengeId ? { ...c, joined: true } : c
-      ),
-    }));
-    setLastNotice('Joined challenge! Complete actions to earn +50 pts.');
+    setState((prev) => {
+      const existing = prev.joinedChallengesByResident[prev.activeResidentId] ?? [];
+      if (existing.includes(challengeId)) return prev;
+      return {
+        ...prev,
+        joinedChallengesByResident: {
+          ...prev.joinedChallengesByResident,
+          [prev.activeResidentId]: [...existing, challengeId],
+        },
+      };
+    });
+    setLastNotice('Joined challenge! Progress updates automatically from your records.');
   };
 
   const completeChallengeStep = (challengeId: string) => {
     setState((prev) => {
-      const target = prev.challenges.find((c) => c.id === challengeId);
-      if (!target || target.completed) return prev;
+      const joined = prev.joinedChallengesByResident[prev.activeResidentId] ?? [];
+      const nextJoined = joined.includes(challengeId)
+        ? joined
+        : [...joined, challengeId];
 
-      const nextProgress = Math.min(target.target, target.progress + 1);
-      const justCompleted = nextProgress >= target.target;
-      const earned = justCompleted ? POINT_RULES.COMPLETE_CHALLENGE : 0;
+      const currentDerived = deriveChallengesForResident(
+        { ...prev, joinedChallengesByResident: { ...prev.joinedChallengesByResident, [prev.activeResidentId]: nextJoined } },
+        prev.activeResidentId
+      ).find((c) => c.id === challengeId);
 
+      if (!currentDerived || currentDerived.completed) return prev;
+
+      const pointsBefore = deriveResidentPoints(prev, prev.activeResidentId);
+      const nextState: GreenBlockState = {
+        ...prev,
+        joinedChallengesByResident: {
+          ...prev.joinedChallengesByResident,
+          [prev.activeResidentId]: nextJoined,
+        },
+        manualChallengeActions: [
+          ...prev.manualChallengeActions,
+          {
+            id: `ca-${Date.now()}`,
+            challengeId,
+            residentId: prev.activeResidentId,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        activities: [
+          makeActivity(`Logged step on "${currentDerived.title}"`, 'challenge'),
+          ...prev.activities,
+        ].slice(0, 30),
+      };
+
+      const pointsAfter = deriveResidentPoints(nextState, prev.activeResidentId);
+      const delta = pointsAfter - pointsBefore;
       setLastNotice(
-        justCompleted
-          ? `+${earned} pts! Completed "${target.title}".`
-          : `Progress logged on "${target.title}" (${nextProgress}/${target.target}).`
+        delta > 0
+          ? `+${delta} pts! Completed "${currentDerived.title}".`
+          : `Progress logged on "${currentDerived.title}".`
       );
 
-      return {
-        ...prev,
-        points: prev.points + earned,
-        challenges: prev.challenges.map((c) =>
-          c.id === challengeId
-            ? { ...c, joined: true, progress: nextProgress, completed: justCompleted }
-            : c
-        ),
-        activities: justCompleted
-          ? [
-              makeActivity(
-                `Completed challenge: ${target.title}`,
-                POINT_RULES.COMPLETE_CHALLENGE,
-                'challenge'
-              ),
-              ...prev.activities,
-            ].slice(0, 30)
-          : prev.activities,
-      };
+      return nextState;
     });
   };
 
@@ -374,30 +427,38 @@ export function GreenBlockProvider({ children }: { children: React.ReactNode }) 
     const fresh = resetGreenBlockStorage();
     setState(fresh);
     setStorageError(null);
-    setLastNotice('Demo data reset to fresh 30-day sample data.');
+    setLastCorrectionSummary(null);
+    setLastNotice('Demo data reset (planted wrong usage record restored).');
   };
 
   const value = useMemo<GreenBlockContextValue>(
     () => ({
       state,
+      activePoints: deriveResidentPoints(state, state.activeResidentId),
+      activeChallenges: deriveChallengesForResident(state, state.activeResidentId),
       ecoScore: calculateEcoScore(state),
+      controlMetrics: deriveControlMetrics(state),
       rankedBlocks: getSortedBlocks(state),
       rankedResidents: getSortedResidents(state),
       communityProgress: getCommunityProgress(state),
       storageError,
       lastNotice,
+      lastCorrectionSummary,
       dismissStorageError: () => setStorageError(null),
       dismissNotice: () => setLastNotice(null),
+      clearCorrectionSummary: () => setLastCorrectionSummary(null),
       setRole,
       addReport,
       updateReportStatus,
       addUsageLog,
+      correctUsageEntry,
+      applyDemoCorrection,
       updateTarget,
       joinChallenge,
       completeChallengeStep,
       resetDemo,
     }),
-    [state, storageError, lastNotice]
+    [state, storageError, lastNotice, lastCorrectionSummary]
   );
 
   return <GreenBlockContext.Provider value={value}>{children}</GreenBlockContext.Provider>;

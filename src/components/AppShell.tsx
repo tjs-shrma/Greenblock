@@ -1,9 +1,10 @@
 /*
  * Shared Top Bar and layout wrapper for all /app routes.
- * Includes navigation links, global Resident/Staff toggle, live Eco Score, and Reset Demo.
+ * Displays navigation (including /app/control), Resident/Staff mode switch,
+ * derived Eco Score, derived Points badge, and Reset button.
  */
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Leaf, RotateCcw, ShieldCheck, User, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Leaf, RotateCcw, ShieldCheck, User } from 'lucide-react';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,11 +14,13 @@ const NAV_ITEMS = [
   { to: '/app/waste', label: 'Waste Map' },
   { to: '/app/tracker', label: 'Water & Power' },
   { to: '/app/community', label: 'Challenges' },
+  { to: '/app/control', label: 'Control System' },
 ];
 
 export function AppShell() {
   const {
     state,
+    activePoints,
     ecoScore,
     storageError,
     lastNotice,
@@ -31,7 +34,7 @@ export function AppShell() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4">
             <Link to="/" className="flex items-center gap-2 font-bold text-primary">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-accent">
                 <Leaf className="h-4 w-4" />
@@ -39,7 +42,7 @@ export function AppShell() {
               <span>GreenBlock</span>
             </Link>
 
-            <nav className="flex items-center gap-1">
+            <nav className="flex flex-wrap items-center gap-1">
               {NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.to}
@@ -60,10 +63,12 @@ export function AppShell() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="lime" title="Live Neighborhood Eco Score">
+            <Badge variant="lime" title="Derived Neighborhood Eco Score">
               Eco Score: {ecoScore}/100
             </Badge>
-            <Badge variant="secondary">{state.points} pts</Badge>
+            <Badge variant="secondary" title="Derived from your records">
+              {activePoints} pts
+            </Badge>
 
             {/* Global Resident / Staff mode switch (no login needed) */}
             <div className="flex rounded-lg border border-border bg-muted p-0.5">

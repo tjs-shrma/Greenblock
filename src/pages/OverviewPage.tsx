@@ -1,5 +1,5 @@
 /*
- * Overview Page (/app) — Step 1 placeholder verifying store & localStorage metrics.
+ * Overview Page (/app) — Step 2 summary view showing derived store numbers across all 4 modules.
  */
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,8 +8,13 @@ import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { getLatestUsageSummary } from '@/lib/rules';
 
 export function OverviewPage() {
-  const { state, ecoScore, communityProgress } = useGreenBlockStore();
-  const latestHousehold = getLatestUsageSummary(state.usageEntries, 'household', 'daily');
+  const { state, ecoScore, activePoints, communityProgress, controlMetrics } = useGreenBlockStore();
+  const latestHousehold = getLatestUsageSummary(
+    state.usageEntries,
+    'household',
+    'daily',
+    state.activeResidentId
+  );
   const openReports = state.reports.filter((r) => r.status !== 'Completed').length;
 
   return (
@@ -17,15 +22,16 @@ export function OverviewPage() {
       <div>
         <h1 className="text-2xl font-bold text-primary">Neighborhood Overview</h1>
         <p className="text-sm text-muted-foreground">
-          Current mode: <strong className="capitalize">{state.role}</strong> · All data is saved in browser localStorage.
+          Mode: <strong className="capitalize">{state.role}</strong> · Derived Points:{' '}
+          <strong>{activePoints} pts</strong> · All totals recalculate live from records.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle>Waste Reports</CardTitle>
-            <CardDescription>{state.reports.length} total sample &amp; live reports</CardDescription>
+            <CardDescription>{state.reports.length} total reports</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-2xl font-bold">{openReports} open</p>
@@ -38,7 +44,7 @@ export function OverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Water &amp; Electricity</CardTitle>
-            <CardDescription>30 days loaded ({state.usageEntries.length} records)</CardDescription>
+            <CardDescription>Latest daily household log</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-2xl font-bold">
@@ -53,7 +59,7 @@ export function OverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Challenges &amp; Eco Score</CardTitle>
-            <CardDescription>{state.challenges.length} active neighborhood challenges</CardDescription>
+            <CardDescription>{state.challenges.length} active challenges</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-2xl font-bold">
@@ -61,6 +67,19 @@ export function OverviewPage() {
             </p>
             <Link to="/app/community">
               <Button size="sm" variant="outline">Open Challenges</Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Control System</CardTitle>
+            <CardDescription>Latveria Resource Stability</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-2xl font-bold">{controlMetrics.overallLevel}</p>
+            <Link to="/app/control">
+              <Button size="sm" variant="outline">Open Control Room</Button>
             </Link>
           </CardContent>
         </Card>

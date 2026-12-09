@@ -1,28 +1,75 @@
 /*
- * Waste Reporting & Map Page (/app/waste) — Step 1 placeholder (interactive map built in Step 2).
+ * Waste Reporting & Collection Tracking page (/app/waste).
+ * Combines the clickable SVG map, report submission form, and staff status queue.
  */
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
+import { DraftPin, SvgNeighborhoodMap } from '@/components/SvgNeighborhoodMap';
+import { ReportForm } from '@/components/ReportForm';
+import { ReportList } from '@/components/ReportList';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function WastePage() {
   const { state } = useGreenBlockStore();
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(
+    state.reports[0]?.id ?? null
+  );
+  const [draftPin, setDraftPin] = useState<DraftPin | null>(null);
+
+  const pendingCount = state.reports.filter((r) => r.status === 'Pending').length;
+  const assignedCount = state.reports.filter((r) => r.status === 'Assigned').length;
+  const completedCount = state.reports.filter((r) => r.status === 'Completed').length;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Waste Map &amp; Reports (Step 2 UI Placeholder)</CardTitle>
-        <CardDescription>
-          {state.reports.length} reports loaded in store · Mode: {state.role}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        {state.reports.slice(0, 6).map((r) => (
-          <Badge key={r.id} variant="outline">
-            {r.category} · {r.status}
-          </Badge>
-        ))}
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-primary">Waste Reporting &amp; Collection Map</h1>
+          <p className="text-sm text-muted-foreground">
+            Click on any block to pin a waste issue, or switch to Staff mode to move tickets through Pending → Assigned → Completed.
+          </p>
+        </div>
+        <div className="flex gap-3 text-xs font-medium">
+          <span className="rounded-lg border border-border bg-card px-3 py-1.5">
+            Pending: <strong>{pendingCount}</strong>
+          </span>
+          <span className="rounded-lg border border-border bg-card px-3 py-1.5">
+            Assigned: <strong>{assignedCount}</strong>
+          </span>
+          <span className="rounded-lg border border-border bg-card px-3 py-1.5">
+            Completed: <strong>{completedCount}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-7">
+          <Card>
+            <CardHeader>
+              <CardTitle>Interactive Neighborhood Map</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <SvgNeighborhoodMap
+                reports={state.reports}
+                selectedReportId={selectedReportId}
+                draftPin={draftPin}
+                onSelectReport={setSelectedReportId}
+                onDropPin={setDraftPin}
+              />
+            </CardContent>
+          </Card>
+
+          <ReportList
+            reports={state.reports}
+            selectedReportId={selectedReportId}
+            onSelectReport={setSelectedReportId}
+          />
+        </div>
+
+        <div className="lg:col-span-5">
+          <ReportForm draftPin={draftPin} onClearPin={() => setDraftPin(null)} />
+        </div>
+      </div>
+    </div>
   );
 }

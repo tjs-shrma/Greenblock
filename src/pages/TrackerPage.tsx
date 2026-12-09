@@ -1,18 +1,21 @@
 /*
- * Water & Electricity Tracker Page (/app/tracker) — Step 1 placeholder (Recharts + slider built in Step 3).
+ * Water & Electricity Tracker Page (/app/tracker) — Step 3 placeholder (Recharts, sliders & corrections next).
  */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 
 export function TrackerPage() {
   const { state } = useGreenBlockStore();
+  const householdCount = state.usageEntries.filter(
+    (e) => e.scope === 'household' && e.residentId === state.activeResidentId
+  ).length;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Water &amp; Electricity Tracker (Step 3 UI Placeholder)</CardTitle>
+        <CardTitle>Water &amp; Electricity Tracker (Built in Step 3)</CardTitle>
         <CardDescription>
-          {state.usageEntries.length} sample entries loaded (30 days household + 30 days building).
+          {householdCount} household days + 30 building days loaded. Corrections &amp; Recharts will be added in Step 3.
         </CardDescription>
       </CardHeader>
       <CardContent className="text-sm text-muted-foreground">

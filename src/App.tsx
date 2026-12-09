@@ -1,5 +1,5 @@
 /*
- * Root router connecting "/", "/app", "/app/waste", "/app/tracker", and "/app/community".
+ * Root router connecting "/", "/app", "/app/waste", "/app/tracker", "/app/community", and "/app/control".
  */
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { GreenBlockProvider } from '@/store/useGreenBlockStore';
@@ -9,6 +9,7 @@ import { OverviewPage } from '@/pages/OverviewPage';
 import { WastePage } from '@/pages/WastePage';
 import { TrackerPage } from '@/pages/TrackerPage';
 import { CommunityPage } from '@/pages/CommunityPage';
+import { ControlRoomPage } from '@/pages/ControlRoomPage';
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
             <Route path="waste" element={<WastePage />} />
             <Route path="tracker" element={<TrackerPage />} />
             <Route path="community" element={<CommunityPage />} />
+            <Route path="control" element={<ControlRoomPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

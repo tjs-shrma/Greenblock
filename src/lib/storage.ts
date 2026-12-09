@@ -1,11 +1,12 @@
 /*
- * Reads, writes, and resets GreenBlock data in browser localStorage with storage-full handling.
+ * Reads, writes, and resets raw GreenBlock records in browser localStorage.
+ * Catches storage-full (QuotaExceededError) errors safely.
  */
 
 import { createInitialState } from '@/data/sampleData';
 import { GreenBlockState } from '@/data/types';
 
-const STORAGE_KEY = 'greenblock_state_v1';
+const STORAGE_KEY = 'greenblock_state_v2';
 
 export interface SaveResult {
   ok: boolean;
@@ -27,7 +28,15 @@ export function loadGreenBlockState(): GreenBlockState {
       ...parsed,
       reports: Array.isArray(parsed.reports) ? parsed.reports : fallback.reports,
       usageEntries: Array.isArray(parsed.usageEntries) ? parsed.usageEntries : fallback.usageEntries,
+      correctionLogs: Array.isArray(parsed.correctionLogs)
+        ? parsed.correctionLogs
+        : fallback.correctionLogs,
       challenges: Array.isArray(parsed.challenges) ? parsed.challenges : fallback.challenges,
+      joinedChallengesByResident:
+        parsed.joinedChallengesByResident ?? fallback.joinedChallengesByResident,
+      manualChallengeActions: Array.isArray(parsed.manualChallengeActions)
+        ? parsed.manualChallengeActions
+        : fallback.manualChallengeActions,
       blocks: Array.isArray(parsed.blocks) ? parsed.blocks : fallback.blocks,
       residents: Array.isArray(parsed.residents) ? parsed.residents : fallback.residents,
       activities: Array.isArray(parsed.activities) ? parsed.activities : fallback.activities,

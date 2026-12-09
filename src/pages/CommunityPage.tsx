@@ -1,24 +1,26 @@
 /*
- * Challenges & Leaderboard Page (/app/community) — Step 1 placeholder (full UI built in Step 4).
+ * Challenges & Leaderboard Page (/app/community) — Built in Step 4.
+ * Reads live derived challenges and fair tie-handled rankings from store.
  */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 
 export function CommunityPage() {
-  const { state, rankedBlocks } = useGreenBlockStore();
+  const { activeChallenges, rankedBlocks, rankedResidents } = useGreenBlockStore();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Challenges &amp; Leaderboard (Step 4 UI Placeholder)</CardTitle>
+        <CardTitle>Challenges &amp; Leaderboard (Built in Step 4)</CardTitle>
         <CardDescription>
-          {state.challenges.length} challenges and {rankedBlocks.length} blocks loaded.
+          {activeChallenges.length} derived challenges · {rankedBlocks.length} blocks ·{' '}
+          {rankedResidents.length} residents.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-1 text-sm text-muted-foreground">
-        {rankedBlocks.map((b, i) => (
-          <div key={b.id}>
-            #{i + 1} {b.name} — {b.totalPoints} pts
+      <CardContent className="space-y-2 text-sm text-muted-foreground">
+        {rankedResidents.map((r) => (
+          <div key={r.id}>
+            #{r.rank} {r.name} — {r.totalPoints} pts
           </div>
         ))}
       </CardContent>
