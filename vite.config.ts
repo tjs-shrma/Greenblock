@@ -1,0 +1,18 @@
+// Vite build configuration with React, Tailwind CSS, and "@/" path alias.
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+const srcPath = decodeURIComponent(new URL('./src', import.meta.url).pathname).replace(
+  /^\/([A-Za-z]:)/,
+  '$1'
+);
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      '@': srcPath,
+    },
+  },
+});

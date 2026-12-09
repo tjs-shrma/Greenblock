@@ -1,0 +1,42 @@
+/*
+ * Single source of truth for all GreenBlock colors and theme variables.
+ * Swap these values (or replace this file) when dropping in the final v0 design.
+ */
+
+:root {
+  /* Core Brand Palette */
+  --gb-forest: #0b3d2e;
+  --gb-forest-light: #145a44;
+  --gb-lime: #b6ff3b;
+  --gb-lime-hover: #a3f024;
+  --gb-offwhite: #f6fbf4;
+  --gb-aqua: #06b6d4;
+  --gb-aqua-soft: #e0f7fa;
+
+  /* Waste Report Status Colors (Red, Yellow, Green) */
+  --gb-status-pending: #ef4444;
+  --gb-status-assigned: #eab308;
+  --gb-status-completed: #22c55e;
+
+  /* shadcn/ui Semantic Tokens mapped to GreenBlock palette */
+  --background: #f6fbf4;
+  --foreground: #0b3d2e;
+  --card: #ffffff;
+  --card-foreground: #0b3d2e;
+  --popover: #ffffff;
+  --popover-foreground: #0b3d2e;
+  --primary: #0b3d2e;
+  --primary-foreground: #f6fbf4;
+  --secondary: #e6f2e2;
+  --secondary-foreground: #0b3d2e;
+  --muted: #eaf3e7;
+  --muted-foreground: #4b6b5e;
+  --accent: #b6ff3b;
+  --accent-foreground: #0b3d2e;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #d5e5d2;
+  --input: #d5e5d2;
+  --ring: #0b3d2e;
+  --radius: 0.75rem;
+}
