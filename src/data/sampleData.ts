@@ -33,8 +33,9 @@ function buildSampleUsageEntries(): UsageEntry[] {
   const entries: UsageEntry[] = [];
 
   // Maya's 30-day household log: 4 natural target-beating days + 1 planted wrong entry (day -2)
-  // so before correction she has 5 days beating daily goal (completing her 5-day challenge).
-  const naturalBeatDaysAgo = new Set([4, 9, 16, 23]);
+  // so before correction she has 5 days beating daily goal (completing her 5-day challenge)
+  // and her recent 7-day average stays under target (Stable) until the typo is fixed.
+  const naturalBeatDaysAgo = new Set([1, 4, 11, 18]);
 
   for (let daysAgo = 29; daysAgo >= 0; daysAgo--) {
     const date = isoDaysAgo(daysAgo);
@@ -69,11 +70,11 @@ function buildSampleUsageEntries(): UsageEntry[] {
 
     const isBeatDay = naturalBeatDaysAgo.has(daysAgo);
     const householdWater = isBeatDay
-      ? Math.round(145 + (daysAgo % 3) * 4)
-      : Math.round(176 + Math.abs(wave) * 26);
+      ? Math.round(145 + (daysAgo % 3) * 3)
+      : Math.round(176 + Math.abs(wave) * 14);
     const householdPower = isBeatDay
-      ? Number((10.8 + (daysAgo % 3) * 0.4).toFixed(1))
-      : Number((13.4 + Math.abs(wave) * 2.2).toFixed(1));
+      ? Number((10.8 + (daysAgo % 3) * 0.3).toFixed(1))
+      : Number((13.3 + Math.abs(wave) * 1.1).toFixed(1));
 
     entries.push({
       id: `usage-hh-${date}`,
@@ -290,17 +291,20 @@ export const SAMPLE_CHALLENGES: ChallengeDefinition[] = [
   {
     id: 'chal-plastic',
     title: 'Plastic Watch & Clean Block',
-    description: 'Report 3 local waste issues so collection crews can clear them fast.',
+    description: 'Spot and report Plastic waste issues so collection crews can clear them fast.',
+    ruleDescription: 'Counts only your Plastic waste reports (2 Plastic reports = +50 pts).',
     category: 'Plastic',
-    target: 3,
-    unitLabel: 'reports',
+    target: 2,
+    unitLabel: 'plastic reports',
     rewardPoints: 50,
     autoTrigger: 'report_waste',
+    autoTriggerCategory: 'Plastic',
   },
   {
     id: 'chal-water',
     title: 'Beat Daily Water & Power Goal (5 Days)',
     description: 'Keep household water and electricity under daily saving goals for 5 days.',
+    ruleDescription: 'Counts days where BOTH your household water and electricity are at or under daily goals (5 days = +50 pts).',
     category: 'Water',
     target: 5,
     unitLabel: 'days under goal',
@@ -311,6 +315,7 @@ export const SAMPLE_CHALLENGES: ChallengeDefinition[] = [
     id: 'chal-power',
     title: 'Zero-Peak Power Evening',
     description: 'Shift heavy appliances off peak hours and log 4 low-peak evenings.',
+    ruleDescription: 'Counts each low-peak evening check-in you log on this challenge (4 evenings = +50 pts).',
     category: 'Electricity',
     target: 4,
     unitLabel: 'evenings',

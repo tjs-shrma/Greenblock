@@ -82,12 +82,16 @@ export interface ChallengeDefinition {
   id: string;
   title: string;
   description: string;
+  /** Plain-English rule shown directly on the challenge card. */
+  ruleDescription: string;
   category: ChallengeCategory;
   target: number;
   unitLabel: string;
   rewardPoints: number;
   /** Links raw records (waste reports or days beating daily target) automatically. */
   autoTrigger?: 'report_waste' | 'beat_target';
+  /** When autoTrigger is 'report_waste', restricts counting to this specific waste category. */
+  autoTriggerCategory?: WasteCategory;
 }
 
 export interface ChallengeActionRecord {

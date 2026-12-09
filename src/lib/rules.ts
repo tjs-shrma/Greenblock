@@ -45,7 +45,6 @@ export function deriveChallengesForResident(
   residentId: string
 ): DerivedChallenge[] {
   const joinedIds = new Set(state.joinedChallengesByResident[residentId] ?? []);
-  const reportCount = state.reports.filter((r) => r.reportedById === residentId).length;
   const hhTarget = state.targets.household;
   const beatDaysCount = state.usageEntries.filter(
     (e) =>
@@ -62,7 +61,12 @@ export function deriveChallengesForResident(
 
     let progress = manualCount;
     if (ch.autoTrigger === 'report_waste') {
-      progress = reportCount + manualCount;
+      const matchingReports = state.reports.filter(
+        (r) =>
+          r.reportedById === residentId &&
+          (!ch.autoTriggerCategory || r.category === ch.autoTriggerCategory)
+      ).length;
+      progress = matchingReports + manualCount;
     } else if (ch.autoTrigger === 'beat_target') {
       progress = beatDaysCount + manualCount;
     }
@@ -380,4 +384,71 @@ export function getCommunityProgress(state: GreenBlockState): {
   const totalPoints = getSortedBlocks(state).reduce((sum, b) => sum + b.totalPoints, 0);
   const percent = Math.min(100, Math.round((totalPoints / COMMUNITY_GOAL_POINTS) * 100));
   return { totalPoints, goalPoints: COMMUNITY_GOAL_POINTS, percent };
+}
+
+export interface UsageValidationResult {
+  ok: boolean;
+  water?: number;
+  electricity?: number;
+  error?: string;
+}
+
+/** Validates user-entered or corrected water/electricity readings against realistic limits. */
+export function validateUsageValues(
+  waterInput: string,
+  electricityInput: string,
+  scope: UsageScope,
+  reasonInput?: string,
+  requireReason = false
+): UsageValidationResult {
+  const wTrim = waterInput.trim();
+  const eTrim = electricityInput.trim();
+
+  if (!wTrim || !eTrim) {
+    return { ok: false, error: 'Please enter both water and electricity values (cannot be empty).' };
+  }
+
+  const water = Number(wTrim);
+  const electricity = Number(eTrim);
+
+  if (!Number.isFinite(water) || !Number.isFinite(electricity)) {
+    return { ok: false, error: 'Please enter valid numbers for water and electricity.' };
+  }
+
+  if (water <= 0 || electricity <= 0) {
+    return {
+      ok: false,
+      error: 'Values must be greater than 0 (negative or zero readings are not allowed).',
+    };
+  }
+
+  const maxWater = scope === 'household' ? 5000 : 50000;
+  const maxPower = scope === 'household' ? 250 : 5000;
+
+  if (water > maxWater) {
+    return {
+      ok: false,
+      error: `Water reading looks extreme (${water} L). Max allowed for ${scope} is ${maxWater.toLocaleString()} L/day.`,
+    };
+  }
+
+  if (electricity > maxPower) {
+    return {
+      ok: false,
+      error: `Electricity reading looks extreme (${electricity} kWh). Max allowed for ${scope} is ${maxPower.toLocaleString()} kWh/day.`,
+    };
+  }
+
+  if (requireReason && (!reasonInput || reasonInput.trim().length < 3)) {
+    return {
+      ok: false,
+      error: 'Please enter a short reason (at least 3 characters) for the correction log.',
+    };
+  }
+
+  return {
+    ok: true,
+    water: Math.round(water),
+    electricity: Number(electricity.toFixed(1)),
+  };
 }
