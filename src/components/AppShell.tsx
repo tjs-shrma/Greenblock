@@ -3,8 +3,9 @@
  * Displays navigation (including /app/control), Resident/Staff mode switch,
  * derived Eco Score, derived Points badge, and Reset button.
  */
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AlertTriangle, Leaf, RotateCcw } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -36,17 +37,18 @@ export function AppShell() {
 
   const isStaff = state.role === 'staff';
   const navItems = isStaff ? WORKER_NAV : RESIDENT_NAV;
+  const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/30 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg shadow-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center gap-4">
-            <Link to="/" className="flex items-center gap-2 font-bold text-primary">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-accent">
+            <Link to="/" className="flex items-center gap-2 font-bold text-primary transition-transform hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-accent shadow-md">
                 <Leaf className="h-4 w-4" />
               </span>
-              <span>GreenBlock</span>
+              <span className="text-lg tracking-tight">GreenBlock</span>
             </Link>
 
             <nav className="flex flex-wrap items-center gap-1">
@@ -56,9 +58,9 @@ export function AppShell() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    `rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 ${
                       isActive
-                        ? 'bg-primary text-primary-foreground'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     }`
                   }
@@ -88,28 +90,50 @@ export function AppShell() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
-        {storageError && (
-          <div className="flex items-center justify-between rounded-lg border border-destructive bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
-            <span className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4" />
-              {storageError}
-            </span>
-            <button type="button" onClick={dismissStorageError} className="underline cursor-pointer">
-              Dismiss
-            </button>
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {storageError && (
+            <motion.div
+              key="storageError"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex items-center justify-between rounded-xl border border-destructive bg-destructive/10 px-4 py-2.5 text-sm text-destructive shadow-sm"
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" />
+                {storageError}
+              </span>
+              <button type="button" onClick={dismissStorageError} className="underline cursor-pointer">
+                Dismiss
+              </button>
+            </motion.div>
+          )}
 
-        {lastNotice && (
-          <div className="flex items-center justify-between rounded-lg border border-border bg-secondary px-4 py-2 text-sm text-foreground">
-            <span>{lastNotice}</span>
-            <button type="button" onClick={dismissNotice} className="text-xs underline cursor-pointer">
-              Close
-            </button>
-          </div>
-        )}
+          {lastNotice && (
+            <motion.div
+              key="lastNotice"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex items-center justify-between rounded-xl border border-border bg-secondary px-4 py-2 text-sm text-foreground shadow-sm"
+            >
+              <span>{lastNotice}</span>
+              <button type="button" onClick={dismissNotice} className="text-xs underline cursor-pointer">
+                Close
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <Outlet />
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+        >
+          <Outlet />
+        </motion.div>
       </main>
     </div>
   );
