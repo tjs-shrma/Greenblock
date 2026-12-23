@@ -18,9 +18,46 @@ const LEVEL_COLOR = {
 export function OverviewPage() {
   const { state, ecoScore, activePoints, activeChallenges, rankedResidents, controlMetrics } = useGreenBlockStore();
 
+  const isStaff = state.role === 'staff';
+
+  if (isStaff) {
+    const pending = state.reports.filter((r) => r.status === 'Pending').length;
+    const assigned = state.reports.filter((r) => r.status === 'Assigned').length;
+    const completed = state.reports.filter((r) => r.status === 'Completed').length;
+    return (
+      <div className="space-y-6">
+        <div className="rounded-3xl bg-[#0B3D2E] p-6 text-white shadow-sm sm:p-8">
+          <h1 className="text-2xl font-bold sm:text-3xl">Worker Dashboard</h1>
+          <p className="mt-1 max-w-md text-sm text-white/75">
+            Manage waste reports, correct usage readings, and monitor building control systems.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-white/10 px-3 py-1">Pending: {pending}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1">Assigned: {assigned}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1">Completed: {completed}</span>
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <a href="/app/waste" className="rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm hover:shadow-md transition">
+            <h2 className="font-bold text-[#0B3D2E]">Waste Map</h2>
+            <p className="mt-2 text-sm text-[#0B3D2E]/70">View all garbage pins, descriptions, and photos. Mark assigned reports as completed.</p>
+          </a>
+          <a href="/app/tracker" className="rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm hover:shadow-md transition">
+            <h2 className="font-bold text-[#0B3D2E]">Correct Readings</h2>
+            <p className="mt-2 text-sm text-[#0B3D2E]/70">Review unusual records and correct them with a valid reason.</p>
+          </a>
+          <a href="/app/control" className="rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm hover:shadow-md transition">
+            <h2 className="font-bold text-[#0B3D2E]">Control System</h2>
+            <p className="mt-2 text-sm text-[#0B3D2E]/70">Monitor building resource stability and receive warnings.</p>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   const me = rankedResidents.find((r) => r.id === state.activeResidentId);
-  const openReports = state.reports.filter((r) => r.status !== 'Completed');
-  const pending = state.reports.filter((r) => r.status === 'Pending').length;
+  const openReports = state.reports.filter((r) => r.status !== 'Completed' && r.reportedById === state.activeResidentId);
+  const pending = state.reports.filter((r) => r.status === 'Pending' && r.reportedById === state.activeResidentId).length;
   const hh = state.targets.household;
 
   const today = getLatestUsageSummary(state.usageEntries, 'household', 'daily', state.activeResidentId);

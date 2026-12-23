@@ -58,7 +58,7 @@ export function WastePage() {
                 selectedReportId={selectedReportId}
                 draftPin={draftPin}
                 onSelectReport={setSelectedReportId}
-                onDropPin={setDraftPin}
+                onDropPin={isStaff ? undefined : setDraftPin}
               />
             </CardContent>
           </Card>
@@ -78,7 +78,7 @@ export function WastePage() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Manage assigned reports, mark them completed, and attach proof photos. Residents' reports appear on the map above.
+                  Select a report on the map to view its description and photo, then mark it as completed with proof.
                 </p>
               </CardContent>
             </Card>

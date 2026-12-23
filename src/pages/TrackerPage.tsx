@@ -372,6 +372,71 @@ export function TrackerPage() {
   const summary = lastCorrectionSummary;
   const pointDiff = summary ? summary.pointsAfter - summary.pointsBefore : 0;
 
+  const isStaff = state.role === 'staff';
+
+  if (isStaff) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0B3D2E]">Correct Usage Readings</h1>
+          <p className="text-sm text-[#0B3D2E]/70">
+            Review unusual records and correct them with a valid reason.
+          </p>
+        </div>
+
+        <div className={`${CARD} lg:col-span-2`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-bold text-[#0B3D2E]">Recent records</h2>
+          </div>
+          {records.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
+              No records for this view yet.
+            </p>
+          ) : (
+            <ul className="mt-4 max-h-96 divide-y divide-[#0B3D2E]/10 overflow-y-auto pr-1">
+              {records.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div>
+                    <div className="text-sm font-semibold text-[#0B3D2E]">{e.date} ({e.scope})</div>
+                    <div className="text-sm text-[#0B3D2E]/80">
+                      {fmt(e.waterLiters)} L · {fmt(e.electricityKwh)} kWh
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {e.corrected && (
+                      <span className="rounded-full bg-[#B6FF3B]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0B3D2E]">Corrected</span>
+                    )}
+                    {!e.corrected && looksUnusual(e) && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditing(e)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10"
+                    >
+                      <Pencil size={12} /> Correct
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {editing && (
+          <CorrectionModal
+            entry={editing}
+            onClose={() => setEditing(null)}
+            onSave={(w, e, reason) => {
+              correctUsageEntry(editing.id, w, e, reason);
+              setEditing(null);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header + switches */}

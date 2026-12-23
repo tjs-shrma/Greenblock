@@ -9,11 +9,17 @@ import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-const NAV_ITEMS = [
+const RESIDENT_NAV = [
   { to: '/app', label: 'Overview', end: true },
-  { to: '/app/waste', label: 'Waste Map' },
-  { to: '/app/tracker', label: 'Water & Power' },
-  { to: '/app/community', label: 'Challenges' },
+  { to: '/app/waste', label: 'Waste Map', end: false },
+  { to: '/app/tracker', label: 'Water & Power', end: false },
+  { to: '/app/community', label: 'Challenges', end: false },
+];
+
+const WORKER_NAV = [
+  { to: '/app/waste', label: 'Waste Map', end: false },
+  { to: '/app/tracker', label: 'Correct Readings', end: false },
+  { to: '/app/control', label: 'Control System', end: false },
 ];
 
 export function AppShell() {
@@ -29,7 +35,7 @@ export function AppShell() {
   } = useGreenBlockStore();
 
   const isStaff = state.role === 'staff';
-  const navItems = isStaff ? [...NAV_ITEMS, { to: '/app/control', label: 'Control System' }] : NAV_ITEMS;
+  const navItems = isStaff ? WORKER_NAV : RESIDENT_NAV;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
