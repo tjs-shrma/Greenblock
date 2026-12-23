@@ -4,6 +4,7 @@
  * Pulls one summary from each feature so the app feels connected.
  */
 
+import { motion } from 'framer-motion';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { calculateTargetComparison, getLatestUsageSummary } from '@/lib/rules';
 
@@ -25,8 +26,8 @@ export function OverviewPage() {
     const assigned = state.reports.filter((r) => r.status === 'Assigned').length;
     const completed = state.reports.filter((r) => r.status === 'Completed').length;
     return (
-      <div className="space-y-6">
-        <div className="rounded-3xl bg-[#0B3D2E] p-6 text-white shadow-sm sm:p-8">
+      <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+        <motion.div className="rounded-3xl bg-gradient-to-br from-[#0B3D2E] to-[#134E3A] p-6 text-white shadow-lg sm:p-8" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl font-bold sm:text-3xl">Worker Dashboard</h1>
           <p className="mt-1 max-w-md text-sm text-white/75">
             Manage waste reports, correct usage readings, and monitor building control systems.
@@ -36,7 +37,7 @@ export function OverviewPage() {
             <span className="rounded-full bg-white/10 px-3 py-1">Assigned: {assigned}</span>
             <span className="rounded-full bg-white/10 px-3 py-1">Completed: {completed}</span>
           </div>
-        </div>
+        </motion.div>
         <div className="grid gap-4 md:grid-cols-3">
           <a href="/app/waste" className="rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm hover:shadow-md transition">
             <h2 className="font-bold text-[#0B3D2E]">Waste Map</h2>
@@ -51,7 +52,7 @@ export function OverviewPage() {
             <p className="mt-2 text-sm text-[#0B3D2E]/70">Monitor building resource stability and receive warnings.</p>
           </a>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
