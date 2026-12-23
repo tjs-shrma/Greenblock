@@ -546,13 +546,15 @@ export function TrackerPage() {
         <div className={`${CARD} lg:col-span-2`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-[#0B3D2E]">Your records</h2>
-            <button
-              type="button"
-              onClick={applyDemoCorrection}
-              className="rounded-full border-2 border-[#0B3D2E] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:bg-[#B6FF3B]"
-            >
-              Demo correction
-            </button>
+            {state.role === 'staff' && (
+              <button
+                type="button"
+                onClick={applyDemoCorrection}
+                className="rounded-full border-2 border-[#0B3D2E] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:bg-[#B6FF3B]"
+              >
+                Demo correction
+              </button>
+            )}
           </div>
           {records.length === 0 ? (
             <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
@@ -575,13 +577,15 @@ export function TrackerPage() {
                     {!e.corrected && looksUnusual(e) && (
                       <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setEditing(e)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10"
-                    >
-                      <Pencil size={12} /> Correct
-                    </button>
+                    {state.role === 'staff' && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(e)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10"
+                      >
+                        <Pencil size={12} /> Correct
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}

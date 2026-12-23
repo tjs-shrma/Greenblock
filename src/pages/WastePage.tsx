@@ -11,14 +11,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function WastePage() {
   const { state } = useGreenBlockStore();
+  const isStaff = state.role === 'staff';
+  const visibleReports = isStaff
+    ? state.reports
+    : state.reports.filter((r) => r.reportedById === state.activeResidentId);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(
-    state.reports[0]?.id ?? null
+    visibleReports[0]?.id ?? null
   );
   const [draftPin, setDraftPin] = useState<DraftPin | null>(null);
 
-  const pendingCount = state.reports.filter((r) => r.status === 'Pending').length;
-  const assignedCount = state.reports.filter((r) => r.status === 'Assigned').length;
-  const completedCount = state.reports.filter((r) => r.status === 'Completed').length;
+  const pendingCount = visibleReports.filter((r) => r.status === 'Pending').length;
+  const assignedCount = visibleReports.filter((r) => r.status === 'Assigned').length;
+  const completedCount = visibleReports.filter((r) => r.status === 'Completed').length;
 
   return (
     <div className="space-y-6">
@@ -50,7 +54,7 @@ export function WastePage() {
             </CardHeader>
             <CardContent>
               <SvgNeighborhoodMap
-                reports={state.reports}
+                reports={visibleReports}
                 selectedReportId={selectedReportId}
                 draftPin={draftPin}
                 onSelectReport={setSelectedReportId}
@@ -67,7 +71,20 @@ export function WastePage() {
         </div>
 
         <div className="lg:col-span-5">
-          <ReportForm draftPin={draftPin} onClearPin={() => setDraftPin(null)} />
+          {isStaff ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Worker Queue</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Manage assigned reports, mark them completed, and attach proof photos. Residents' reports appear on the map above.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <ReportForm draftPin={draftPin} onClearPin={() => setDraftPin(null)} />
+          )}
         </div>
       </div>
     </div>

@@ -48,3 +48,62 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+/* ===== GreenBlock landing page theme =====
+   Paste this at the very END of src/styles/index.css.
+   Everything is prefixed "gb-" and only applies inside the landing page,
+   so it will not change the colours of the rest of the app. */
+
+@theme inline {
+  --color-gb-bg: var(--gb-bg);
+  --color-gb-fg: var(--gb-fg);
+  --color-gb-card: var(--gb-card);
+  --color-gb-primary: var(--gb-primary);
+  --color-gb-primary-fg: var(--gb-primary-fg);
+  --color-gb-muted: var(--gb-muted);
+  --color-gb-border: var(--gb-border);
+  --color-gb-secondary: var(--gb-secondary);
+  --color-gb-lime: var(--gb-lime);
+  --color-gb-forest: var(--gb-forest);
+  --color-gb-offwhite: var(--gb-offwhite);
+  --color-gb-aqua: var(--gb-aqua);
+  --color-gb-red: var(--gb-red);
+  --color-gb-yellow: var(--gb-yellow);
+  --color-gb-icon: var(--gb-icon);
+  --font-gb-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+.gb-landing {
+  --gb-forest: #0b3d2e;
+  --gb-lime: #b6ff3b;
+  --gb-offwhite: #f6fbf4;
+  --gb-aqua: #3dd9eb;
+  --gb-red: #ff5a4e;
+  --gb-yellow: #ffd23f;
+
+  --gb-bg: #f6fbf4;
+  --gb-fg: #0b3d2e;
+  --gb-card: #ffffff;
+  --gb-primary: #b6ff3b;
+  --gb-primary-fg: #0b3d2e;
+  --gb-muted: #3c6556;
+  --gb-border: #d3e6cf;
+  --gb-secondary: #e6f2e2;
+  --gb-icon: #0b3d2e;
+  --gb-glow: rgb(182 255 59 / 0.55);
+  --gb-blob-op: 0.22;
+
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.gb-landing.gb-dark {
+  --gb-bg: #0b3d2e;
+  --gb-fg: #f6fbf4;
+  --gb-card: #0f4a38;
+  --gb-muted: #a9c9bb;
+  --gb-border: #1d6650;
+  --gb-secondary: #145641;
+  --gb-icon: #b6ff3b;
+  --gb-glow: rgb(182 255 59 / 0.45);
+  --gb-blob-op: 0.15;
+}
+

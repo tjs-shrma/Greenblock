@@ -4,7 +4,7 @@
  * derived Eco Score, derived Points badge, and Reset button.
  */
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { AlertTriangle, Leaf, RotateCcw, ShieldCheck, User } from 'lucide-react';
+import { AlertTriangle, Leaf, RotateCcw } from 'lucide-react';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,6 @@ const NAV_ITEMS = [
   { to: '/app/waste', label: 'Waste Map' },
   { to: '/app/tracker', label: 'Water & Power' },
   { to: '/app/community', label: 'Challenges' },
-  { to: '/app/control', label: 'Control System' },
 ];
 
 export function AppShell() {
@@ -26,9 +25,11 @@ export function AppShell() {
     lastNotice,
     dismissStorageError,
     dismissNotice,
-    setRole,
     resetDemo,
   } = useGreenBlockStore();
+
+  const isStaff = state.role === 'staff';
+  const navItems = isStaff ? [...NAV_ITEMS, { to: '/app/control', label: 'Control System' }] : NAV_ITEMS;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -43,7 +44,7 @@ export function AppShell() {
             </Link>
 
             <nav className="flex flex-wrap items-center gap-1">
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -66,37 +67,11 @@ export function AppShell() {
             <Badge variant="lime" title="Derived Neighborhood Eco Score">
               Eco Score: {ecoScore}/100
             </Badge>
-            <Badge variant="secondary" title="Derived from your records">
-              {activePoints} pts
-            </Badge>
-
-            {/* Global Resident / Staff mode switch (no login needed) */}
-            <div className="flex rounded-lg border border-border bg-muted p-0.5">
-              <button
-                type="button"
-                onClick={() => setRole('resident')}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                  state.role === 'resident'
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                <User className="h-3.5 w-3.5" />
-                Resident
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('staff')}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                  state.role === 'staff'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Staff
-              </button>
-            </div>
+            {!isStaff && (
+              <Badge variant="secondary" title="Derived from your records">
+                {activePoints} pts
+              </Badge>
+            )}
 
             <Button variant="outline" size="sm" onClick={resetDemo} title="Reset demo sample data">
               <RotateCcw className="h-3.5 w-3.5" />

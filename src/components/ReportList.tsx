@@ -3,10 +3,11 @@
  * (Pending -> Assigned -> Completed) when global mode is set to "staff".
  */
 import { useState } from 'react';
-import { CheckCircle2, Clock, Truck } from 'lucide-react';
+import { CheckCircle2, ImagePlus, Truck, X } from 'lucide-react';
 import { ReportStatus, WasteReport } from '@/data/types';
 import { PIN_COLOR_BY_STATUS } from '@/lib/rules';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
+import { compressImageToDataUrl } from '@/lib/image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,9 +24,32 @@ export function ReportList({ reports, selectedReportId, onSelectReport }: Report
   const { state, updateReportStatus } = useGreenBlockStore();
   const [filter, setFilter] = useState<'All' | ReportStatus>('All');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [completingReportId, setCompletingReportId] = useState<string | null>(null);
+  const [proofPhoto, setProofPhoto] = useState<string | undefined>(undefined);
+  const [compressing, setCompressing] = useState(false);
 
   const visibleReports =
     filter === 'All' ? reports : reports.filter((r) => r.status === filter);
+
+  const handleProofPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompressing(true);
+    try {
+      const compressed = await compressImageToDataUrl(file, 800, 0.78);
+      setProofPhoto(compressed);
+    } catch {
+      // ignore
+    } finally {
+      setCompressing(false);
+    }
+  };
+
+  const handleCompleteWithProof = (reportId: string) => {
+    updateReportStatus(reportId, 'Completed');
+    setCompletingReportId(null);
+    setProofPhoto(undefined);
+  };
 
   return (
     <Card>
@@ -113,36 +137,78 @@ export function ReportList({ reports, selectedReportId, onSelectReport }: Report
                   className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2.5"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <span className="text-xs font-medium text-muted-foreground">Staff Status:</span>
-                  <Button
-                    size="sm"
-                    variant={report.status === 'Pending' ? 'default' : 'outline'}
-                    onClick={() => updateReportStatus(report.id, 'Pending')}
-                  >
-                    <Clock className="h-3 w-3" />
-                    Pending
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={report.status === 'Assigned' ? 'default' : 'outline'}
-                    onClick={() => updateReportStatus(report.id, 'Assigned')}
-                  >
-                    <Truck className="h-3 w-3" />
-                    Assigned
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={report.status === 'Completed' ? 'accent' : 'outline'}
-                    onClick={() => updateReportStatus(report.id, 'Completed')}
-                  >
-                    <CheckCircle2 className="h-3 w-3" />
-                    Completed
-                  </Button>
+                  <span className="text-xs font-medium text-muted-foreground">Status Actions:</span>
+                  {report.status === 'Pending' && (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      onClick={() => updateReportStatus(report.id, 'Assigned')}
+                    >
+                      <Truck className="h-3 w-3" />
+                      Assign to me
+                    </Button>
+                  )}
+                  {report.status === 'Assigned' && (
+                    <Button
+                      size="sm"
+                      variant="accent"
+                      onClick={() => setCompletingReportId(report.id)}
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      Mark as Completed
+                    </Button>
+                  )}
+                  {report.status === 'Completed' && (
+                     <Badge variant="outline" className="text-green-600 border-green-600">
+                        <CheckCircle2 className="h-3 w-3 mr-1" /> Completed
+                     </Badge>
+                  )}
                 </div>
               )}
             </div>
           );
         })}
+
+        {completingReportId && (
+          <div
+            onClick={() => { setCompletingReportId(null); setProofPhoto(undefined); }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md space-y-3 rounded-xl bg-card p-4"
+            >
+              <h3 className="text-sm font-semibold text-foreground">Attach proof photo (optional)</h3>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/50 px-3 py-2 text-xs font-medium hover:bg-muted">
+                <ImagePlus className="h-4 w-4 text-primary" />
+                {compressing ? 'Compressing...' : 'Upload Proof Photo'}
+                <input type="file" accept="image/*" onChange={handleProofPhoto} className="hidden" />
+              </label>
+              {proofPhoto && (
+                <div className="relative inline-block">
+                  <img src={proofPhoto} alt="Proof preview" className="h-20 w-28 rounded-lg border border-border object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setProofPhoto(undefined)}
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-primary p-0.5 text-primary-foreground cursor-pointer"
+                    aria-label="Remove proof photo"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => { setCompletingReportId(null); setProofPhoto(undefined); }}>
+                  Cancel
+                </Button>
+                <Button size="sm" variant="accent" onClick={() => handleCompleteWithProof(completingReportId)}>
+                  <CheckCircle2 className="h-3 w-3" />
+                  Complete
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {previewUrl && (
           <div
