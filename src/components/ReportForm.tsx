@@ -3,13 +3,13 @@
  * and client-side photo compression (max 800px wide) with preview.
  */
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ImagePlus, Send, X } from 'lucide-react';
 import { WasteCategory } from '@/data/types';
 import { compressImageToDataUrl } from '@/lib/image';
 import { POINT_RULES } from '@/lib/rules';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { DraftPin } from '@/components/SvgNeighborhoodMap';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
@@ -74,10 +74,10 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
   };
 
   return (
-    <Card>
+    <Card className="animate-in fade-in zoom-in duration-300">
       <CardHeader>
-        <CardTitle>Report Garbage Accumulation</CardTitle>
-        <CardDescription>
+        <CardTitle className="animate-in fade-in slide-in-from-left-4 duration-300">Report Garbage Accumulation</CardTitle>
+        <CardDescription className="animate-in fade-in slide-in-from-left-4 duration-300 delay-70">
           Click the map to place a pin, pick a category, and earn +{POINT_RULES.REPORT_WASTE} pts.
         </CardDescription>
       </CardHeader>
@@ -87,18 +87,20 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
             <label className="text-xs font-medium text-muted-foreground">Waste Category</label>
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map((cat) => (
-                <button
+                <motion.button
                   key={cat}
                   type="button"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setCategory(cat)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${
                     category === cat
-                      ? 'border-primary bg-primary text-primary-foreground'
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                       : 'border-border bg-card text-foreground hover:bg-muted'
                   }`}
                 >
                   {cat}
-                </button>
+                </motion.button>
               ))}
             </div>
           </div>
@@ -112,6 +114,7 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
               placeholder="e.g., Overflowing plastic bottles near gate"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              className="hover:border-primary/30"
             />
           </div>
 
@@ -125,6 +128,7 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 required
+                className="hover:border-primary/30"
               />
             </div>
 
@@ -136,7 +140,7 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
                 id="report-block"
                 value={blockId}
                 onChange={(e) => setBlockId(e.target.value)}
-                className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary/30"
               >
                 {state.blocks.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -152,7 +156,7 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
               Optional Photo (auto-compressed to max 800px)
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/50 px-3 py-2 text-xs font-medium hover:bg-muted">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/50 px-3 py-2 text-xs font-medium hover:bg-muted transition-colors">
                 <ImagePlus className="h-4 w-4 text-primary" />
                 {compressing ? 'Compressing...' : 'Upload Photo'}
                 <input
@@ -164,7 +168,11 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
               </label>
 
               {photoDataUrl && (
-                <div className="relative inline-block">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="relative inline-block"
+                >
                   <img
                     src={photoDataUrl}
                     alt="Uploaded waste preview"
@@ -173,21 +181,31 @@ export function ReportForm({ draftPin, onClearPin }: ReportFormProps) {
                   <button
                     type="button"
                     onClick={() => setPhotoDataUrl(undefined)}
-                    className="absolute -right-1.5 -top-1.5 rounded-full bg-primary p-0.5 text-primary-foreground cursor-pointer"
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-primary p-0.5 text-primary-foreground cursor-pointer transition-transform hover:scale-110"
                     aria-label="Remove photo"
                   >
                     <X className="h-3 w-3" />
                   </button>
-                </div>
+                </motion.div>
               )}
             </div>
-            {photoError && <p className="text-xs text-destructive">{photoError}</p>}
+            {photoError && <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-xs text-destructive"
+            >{photoError}</motion.p>}
           </div>
 
-          <Button type="submit" variant="accent" className="w-full" disabled={compressing}>
+          <motion.button
+            type="submit"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            disabled={compressing}
+            className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-semibold shadow-sm"
+          >
             <Send className="h-4 w-4" />
             Submit Waste Report (+{POINT_RULES.REPORT_WASTE} pts)
-          </Button>
+          </motion.button>
         </form>
       </CardContent>
     </Card>

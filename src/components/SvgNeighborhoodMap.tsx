@@ -4,6 +4,7 @@
  * Red (Pending), Yellow (Assigned), or Green (Completed) status pins.
  */
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { motion } from 'framer-motion';
 import L from 'leaflet';
 import { WasteReport } from '@/data/types';
 import { PIN_COLOR_BY_STATUS } from '@/lib/rules';
@@ -75,25 +76,48 @@ export function SvgNeighborhoodMap({
   onDropPin,
 }: SvgNeighborhoodMapProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="space-y-3"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2, duration: 0.4 }}
+        className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+      >
         <span className="flex items-center gap-1.5 font-medium text-foreground">
           Click anywhere on the map to drop a new waste pin
         </span>
         <div className="flex flex-wrap items-center gap-3">
           {Object.entries(PIN_COLOR_BY_STATUS).map(([status, info]) => (
-            <span key={status} className="flex items-center gap-1.5">
+            <motion.span
+              key={status}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.25 + status.length * 0.02, duration: 0.4 }}
+              whileHover={{ scale: 1.1 }}
+              className="flex items-center gap-1.5"
+            >
               <span
                 className="inline-block h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: info.hex }}
               />
               {status}
-            </span>
+            </motion.span>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <div className="relative overflow-hidden rounded-xl border border-border" style={{ height: 420 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
+        className="relative overflow-hidden rounded-xl border border-border"
+        style={{ height: 420 }}
+      >
         <MapContainer
           center={CENTER}
           zoom={ZOOM}
@@ -135,7 +159,7 @@ export function SvgNeighborhoodMap({
             />
           )}
         </MapContainer>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

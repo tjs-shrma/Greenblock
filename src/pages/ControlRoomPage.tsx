@@ -7,9 +7,11 @@
  */
 
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { useGreenBlockStore } from '@/store/useGreenBlockStore';
 import { POINT_RULE_EXPLANATIONS, deriveControlMetrics } from '@/lib/rules';
 import type { SustainabilityLevel } from '@/data/types';
+import { Button } from '@/components/ui/button';
 
 const LEVEL_STYLE: Record<SustainabilityLevel, { color: string; label: string; note: string }> = {
   Stable: { color: '#B6FF3B', label: 'Stable', note: 'Usage is within targets.' },
@@ -40,13 +42,18 @@ function RingGauge({
   const color = stabilityColor(value);
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+    <motion.div
+      whileHover={{ y: -4 }}
+      className="rounded-2xl border border-white/10 bg-white/5 p-5 transition-transform duration-200 hover:border-white/20"
+    >
       <div className="text-sm font-medium text-white/70">{title}</div>
       <div className="mt-3 flex items-center gap-5">
         <div className="relative h-36 w-36 shrink-0">
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" role="img" aria-label={`${title} ${value} percent`}>
             <circle cx="70" cy="70" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="12" />
-            <circle
+            <motion.circle
+              animate={{ strokeDashoffset: offset }}
+              transition={{ duration: 0.9, ease: 'easeOut' }}
               cx="70"
               cy="70"
               r={radius}
@@ -55,11 +62,7 @@ function RingGauge({
               strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={circumference}
-              strokeDashoffset={offset}
-              style={{
-                transition: 'stroke-dashoffset 0.9s ease, stroke 0.9s ease',
-                filter: `drop-shadow(0 0 6px ${color})`,
-              }}
+              style={{ filter: `drop-shadow(0 0 6px ${color})` }}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -71,7 +74,7 @@ function RingGauge({
         </div>
         <p className="text-sm text-white/80">{detail}</p>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -103,9 +106,18 @@ export function ControlRoomPage() {
   const pointDiff = summary ? summary.pointsAfter - summary.pointsBefore : 0;
 
   return (
-    <div className="space-y-5 rounded-3xl bg-[#07261D] p-5 text-white shadow-xl sm:p-7">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-5 rounded-3xl bg-[#07261D] p-5 text-white shadow-xl sm:p-7"
+    >
       {/* Title + overall level */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="flex flex-wrap items-center justify-between gap-4"
+      >
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Latveria Resource Control System</h1>
           <p className="mt-1 text-sm text-white/70">Live view of water and energy stability for your household.</p>
@@ -120,26 +132,44 @@ export function ControlRoomPage() {
           </div>
           <div className="text-xs text-white/70">{level.note}</div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Warnings */}
-      <div className="space-y-2" aria-live="polite">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-2" aria-live="polite"
+      >
         {m.warnings.length === 0 ? (
-          <div className="rounded-xl border border-[#B6FF3B]/40 bg-[#B6FF3B]/10 px-4 py-3 text-sm text-[#B6FF3B]">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="rounded-xl border border-[#B6FF3B]/40 bg-[#B6FF3B]/10 px-4 py-3 text-sm text-[#B6FF3B]"
+          >
             All clear. Water and electricity use are within target.
-          </div>
+          </motion.div>
         ) : (
           m.warnings.map((w) => (
-            <div key={w} className="rounded-xl border border-red-400/50 bg-red-500/15 px-4 py-3 text-sm text-red-200">
+            <motion.div
+              key={w}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="rounded-xl border border-red-400/50 bg-red-500/15 px-4 py-3 text-sm text-red-200"
+            >
               <span className="font-bold">Warning: </span>
               {w}
-            </div>
+            </motion.div>
           ))
         )}
-      </div>
+      </motion.div>
 
       {/* Gauges */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="grid gap-4 md:grid-cols-2"
+      >
         <RingGauge
           title="Water stability"
           value={m.waterStability}
@@ -152,40 +182,58 @@ export function ControlRoomPage() {
           accent="#B6FF3B"
           detail={`Last 7 days average: ${m.recentAvgElectricity} kWh per day. Target: ${m.dailyElectricityTarget} kWh per day.`}
         />
-      </div>
+      </motion.div>
 
       {/* Quick numbers */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="grid gap-3 sm:grid-cols-4"
+      >
         {[
           { label: 'Eco score', value: ecoScore },
           { label: 'Your points', value: activePoints },
           { label: 'Your rank', value: myRank ? `#${myRank}` : '-' },
           { label: 'Open waste reports', value: openReports },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.1 }}
+            className="rounded-2xl border border-white/10 bg-white/5 p-4 hover:bg-white/10 transition-colors"
+          >
             <div className="text-xs text-white/60">{s.label}</div>
             <div className="mt-1 text-2xl font-bold text-[#B6FF3B]">{s.value}</div>
-          </div>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
 
       {/* Last correction: before and after */}
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="rounded-2xl border border-white/10 bg-white/5 p-5 hover:border-white/20 transition-all"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold">What the last correction changed</h2>
           <div className="flex gap-2">
             {summary && (
-              <button type="button" onClick={clearCorrectionSummary} className="rounded-full px-4 py-1.5 text-sm text-white/80 hover:bg-white/10">
+              <Button variant="outline" size="sm" onClick={clearCorrectionSummary} className="text-white/80 hover:bg-white/10 hover:text-white">
                 Clear
-              </button>
+              </Button>
             )}
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={applyDemoCorrection}
-              className="rounded-full bg-[#B6FF3B] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:opacity-90"
+              className="rounded-full bg-[#B6FF3B] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:opacity-90 transition-colors"
             >
               Demo correction
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -201,25 +249,44 @@ export function ControlRoomPage() {
               became {summary.log.newWaterLiters} L / {summary.log.newElectricityKwh} kWh. Reason: {summary.log.reason}
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-xl bg-white/10 p-3">
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="rounded-xl bg-white/10 p-3"
+              >
                 <div className="text-xs text-white/60">Water stability</div>
                 <div className="font-semibold">
                   {before.waterStability}% → {m.waterStability}%
                 </div>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3">
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 }}
+                className="rounded-xl bg-white/10 p-3"
+              >
                 <div className="text-xs text-white/60">Energy stability</div>
                 <div className="font-semibold">
                   {before.energyStability}% → {m.energyStability}%
                 </div>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3">
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 }}
+                className="rounded-xl bg-white/10 p-3"
+              >
                 <div className="text-xs text-white/60">Level</div>
                 <div className="font-semibold">
                   {before.overallLevel} → {m.overallLevel}
                 </div>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3">
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 }}
+                className="rounded-xl bg-white/10 p-3"
+              >
                 <div className="text-xs text-white/60">Points</div>
                 <div className="font-semibold">
                   {summary.pointsBefore} → {summary.pointsAfter}{' '}
@@ -228,17 +295,22 @@ export function ControlRoomPage() {
                     {pointDiff})
                   </span>
                 </div>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3">
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4 }}
+                className="rounded-xl bg-white/10 p-3"
+              >
                 <div className="text-xs text-white/60">Rank</div>
                 <div className="font-semibold">
                   #{summary.rankBefore} → #{summary.rankAfter}
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Rules */}
       <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -249,7 +321,7 @@ export function ControlRoomPage() {
           ))}
         </ul>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -8,6 +8,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bar,
   CartesianGrid,
@@ -30,6 +31,8 @@ import {
   validateUsageValues,
 } from '@/lib/rules';
 import type { ScopeTargets, UsageEntry, UsagePeriod, UsageScope } from '@/data/types';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 type Metric = 'water' | 'electricity';
 
@@ -43,8 +46,6 @@ const COLORS = {
 };
 
 const CARD = 'rounded-2xl border border-[#0B3D2E]/10 bg-white p-5 shadow-sm';
-const INPUT =
-  'w-full rounded-xl border border-[#0B3D2E]/20 bg-white px-3 py-2 text-sm text-[#0B3D2E] outline-none focus:border-[#0B3D2E] focus:ring-2 focus:ring-[#B6FF3B]';
 
 /** Slider limits for the saving-goal sliders. */
 const SLIDER_RANGE: Record<
@@ -100,16 +101,18 @@ function SegmentedToggle<T extends string>({
   return (
     <div className="inline-flex rounded-full bg-[#0B3D2E]/10 p-1">
       {options.map((o) => (
-        <button
+        <motion.button
           key={o.value}
           type="button"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
           onClick={() => onChange(o.value)}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            value === o.value ? 'bg-[#0B3D2E] text-[#B6FF3B]' : 'text-[#0B3D2E] hover:bg-white/60'
+          className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+            value === o.value ? 'bg-[#0B3D2E] text-[#B6FF3B] shadow-md' : 'text-[#0B3D2E] hover:bg-white/60'
           }`}
         >
           {o.label}
-        </button>
+        </motion.button>
       ))}
     </div>
   );
@@ -134,13 +137,18 @@ function UsageGauge({
   const Icon = metric === 'water' ? Droplets : Zap;
 
   return (
-    <div className={`${CARD} flex items-center gap-5`}>
+    <motion.div
+      whileHover={{ y: -4 }}
+      className={`${CARD} flex items-center gap-5 transition-transform duration-200`}
+    >
       <div
         className="relative h-32 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[#0B3D2E]/30 bg-[#F6FBF4]"
         role="img"
         aria-label={`${metric} usage is ${cmp.label}`}
       >
-        <div
+        <motion.div
+          animate={{ height: `${fill}%` }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
           className="absolute inset-x-0 bottom-0 transition-all duration-700 ease-out"
           style={{
             height: `${fill}%`,
@@ -153,7 +161,11 @@ function UsageGauge({
           style={{ bottom: '70%' }}
         />
       </div>
-      <div className="min-w-0">
+      <motion.div
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="min-w-0"
+      >
         <div className="flex items-center gap-2 text-sm font-medium text-[#0B3D2E]/70">
           <Icon size={16} />
           {metric === 'water' ? 'Water' : 'Electricity'} · {periodLabel}
@@ -171,8 +183,8 @@ function UsageGauge({
         >
           {cmp.label}
         </span>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -202,62 +214,78 @@ function CorrectionModal({
   }
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Correct usage record"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-[#0B3D2E]">Correct this record</h2>
-            <p className="text-sm text-[#0B3D2E]/70">
-              {entry.date} · {entry.scope === 'household' ? 'Household' : 'Building'}
-            </p>
+      <Card className="w-full max-w-md rounded-2xl p-6 shadow-xl animate-in fade-in zoom-in duration-200">
+        <CardHeader>
+          <div className="flex items-start justify-between mb-2">
+            <div>
+              <CardTitle>Correct this record</CardTitle>
+              <CardDescription>
+                {entry.date} · {entry.scope === 'household' ? 'Household' : 'Building'}
+              </CardDescription>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 hover:bg-[#0B3D2E]/10">
+              <X size={20} />
+            </button>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 hover:bg-[#0B3D2E]/10">
-            <X size={20} />
-          </button>
-        </div>
+        </CardHeader>
+        <CardContent>
+          <p className="mt-3 rounded-xl bg-[#F6FBF4] p-3 text-sm text-[#0B3D2E]">
+            Current reading: {fmt(entry.waterLiters)} L and {fmt(entry.electricityKwh)} kWh. Points, ranks and
+            progress will be recalculated when you save.
+          </p>
 
-        <p className="mt-3 rounded-xl bg-[#F6FBF4] p-3 text-sm text-[#0B3D2E]">
-          Current reading: {fmt(entry.waterLiters)} L and {fmt(entry.electricityKwh)} kWh. Points, ranks and
-          progress will be recalculated when you save.
-        </p>
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="text-sm font-medium text-[#0B3D2E]">
-            Correct water (L)
-            <input className={`${INPUT} mt-1`} inputMode="decimal" value={water} onChange={(e) => setWater(e.target.value)} />
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <label className="text-sm font-medium text-[#0B3D2E] block">
+              Correct water (L)
+              <Input inputMode="decimal" value={water} onChange={(e) => setWater(e.target.value)} className="mt-1" />
+            </label>
+            <label className="text-sm font-medium text-[#0B3D2E] block">
+              Correct electricity (kWh)
+              <Input inputMode="decimal" value={electricity} onChange={(e) => setElectricity(e.target.value)} className="mt-1" />
+            </label>
+          </div>
+          <label className="mt-3 block text-sm font-medium text-[#0B3D2E]">
+            Why is it being corrected?
+            <Input
+              placeholder="Example: meter reading had a missing digit"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="mt-1"
+            />
           </label>
-          <label className="text-sm font-medium text-[#0B3D2E]">
-            Correct electricity (kWh)
-            <input className={`${INPUT} mt-1`} inputMode="decimal" value={electricity} onChange={(e) => setElectricity(e.target.value)} />
-          </label>
-        </div>
-        <label className="mt-3 block text-sm font-medium text-[#0B3D2E]">
-          Why is it being corrected?
-          <input
-            className={`${INPUT} mt-1`}
-            placeholder="Example: meter reading had a missing digit"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
 
-        {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {error && <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+          >{error}</motion.p>}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-medium text-[#0B3D2E] hover:bg-[#0B3D2E]/10">
-            Cancel
-          </button>
-          <button type="button" onClick={save} className="rounded-full bg-[#0B3D2E] px-5 py-2 text-sm font-semibold text-[#B6FF3B] hover:opacity-90">
-            Save correction
-          </button>
-        </div>
-      </div>
-    </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-[#0B3D2E] hover:bg-[#0B3D2E]/10 transition-colors">
+              Cancel
+            </button>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={save}
+              className="bg-[#0B3D2E] px-5 py-2 text-sm font-semibold text-[#B6FF3B] hover:opacity-90 transition-colors"
+            >
+              Save correction
+            </motion.button>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -376,71 +404,104 @@ export function TrackerPage() {
 
   if (isStaff) {
     return (
-      <div className="space-y-6">
-        <div>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-6"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
           <h1 className="text-2xl font-bold text-[#0B3D2E]">Correct Usage Readings</h1>
           <p className="text-sm text-[#0B3D2E]/70">
             Review unusual records and correct them with a valid reason.
           </p>
-        </div>
+        </motion.div>
 
-        <div className={`${CARD} lg:col-span-2`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold text-[#0B3D2E]">Recent records</h2>
-          </div>
-          {records.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
-              No records for this view yet.
-            </p>
-          ) : (
-            <ul className="mt-4 max-h-96 divide-y divide-[#0B3D2E]/10 overflow-y-auto pr-1">
-              {records.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <div className="text-sm font-semibold text-[#0B3D2E]">{e.date} ({e.scope})</div>
-                    <div className="text-sm text-[#0B3D2E]/80">
-                      {fmt(e.waterLiters)} L · {fmt(e.electricityKwh)} kWh
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {e.corrected && (
-                      <span className="rounded-full bg-[#B6FF3B]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0B3D2E]">Corrected</span>
-                    )}
-                    {!e.corrected && looksUnusual(e) && (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setEditing(e)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10"
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <h2 className="font-bold text-[#0B3D2E]">Recent records</h2>
+            </CardHeader>
+            <CardContent>
+              {records.length === 0 ? (
+                <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
+                  No records for this view yet.
+                </p>
+              ) : (
+                <ul className="mt-4 max-h-96 divide-y divide-[#0B3D2E]/10 overflow-y-auto pr-1">
+                  {records.map((e) => (
+                    <motion.li
+                      key={e.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -10 }}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:bg-[#0B3D2E]/20 rounded-lg transition-colors"
                     >
-                      <Pencil size={12} /> Correct
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                      <div>
+                        <div className="text-sm font-semibold text-[#0B3D2E]">{e.date} ({e.scope})</div>
+                        <div className="text-sm text-[#0B3D2E]/80">
+                          {fmt(e.waterLiters)} L · {fmt(e.electricityKwh)} kWh
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {e.corrected && (
+                          <span className="rounded-full bg-[#B6FF3B]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0B3D2E]">Corrected</span>
+                        )}
+                        {!e.corrected && looksUnusual(e) && (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setEditing(e)}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10 transition-colors"
+                        >
+                          <Pencil size={12} /> Correct
+                        </button>
+                      </div>
+                    </motion.li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
 
         {editing && (
-          <CorrectionModal
-            entry={editing}
-            onClose={() => setEditing(null)}
-            onSave={(w, e, reason) => {
-              correctUsageEntry(editing.id, w, e, reason);
-              setEditing(null);
-            }}
-          />
+          <AnimatePresence>
+            <CorrectionModal
+              entry={editing}
+              onClose={() => setEditing(null)}
+              onSave={(w, e, reason) => {
+                correctUsageEntry(editing.id, w, e, reason);
+                setEditing(null);
+              }}
+            />
+          </AnimatePresence>
         )}
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-6"
+    >
       {/* Header + switches */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="flex flex-wrap items-end justify-between gap-4"
+      >
         <div>
           <h1 className="text-2xl font-bold text-[#0B3D2E]">Water and electricity</h1>
           <p className="text-sm text-[#0B3D2E]/70">
@@ -465,11 +526,16 @@ export function TrackerPage() {
             ]}
           />
         </div>
-      </div>
+      </motion.div>
 
       {/* Correction summary (shows after any correction) */}
       {summary && (
-        <div className="rounded-2xl border-2 border-[#B6FF3B] bg-[#0B3D2E] p-5 text-white shadow-lg" role="status">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border-2 border-[#B6FF3B] bg-[#0B3D2E] p-5 text-white shadow-lg animate-in fade-in slide-in-from-top-2 duration-300"
+          role="status"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#B6FF3B]">Record corrected</h2>
@@ -477,9 +543,15 @@ export function TrackerPage() {
                 {summary.log.date} ({summary.log.scope}) · Reason: {summary.log.reason}
               </p>
             </div>
-            <button type="button" onClick={clearCorrectionSummary} aria-label="Dismiss summary" className="rounded-full p-1 hover:bg-white/10">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.1 }}
+              onClick={clearCorrectionSummary}
+              aria-label="Dismiss summary"
+              className="rounded-full p-1 hover:bg-white/10 transition-colors"
+            >
               <X size={18} />
-            </button>
+            </motion.button>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl bg-white/10 p-3">
@@ -514,30 +586,42 @@ export function TrackerPage() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Gauges */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="grid gap-4 md:grid-cols-2"
+      >
         <UsageGauge metric="water" actual={latest.water} goal={waterGoal} periodLabel={periodLabel} />
         <UsageGauge metric="electricity" actual={latest.electricity} goal={powerGoal} periodLabel={periodLabel} />
-      </div>
+      </motion.div>
 
       {/* Chart + goal sliders */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className={`${CARD} lg:col-span-2`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold text-[#0B3D2E]">Actual use compared with your goal</h2>
-            <SegmentedToggle<Metric>
-              value={metric}
-              onChange={setMetric}
-              options={[
-                { value: 'water', label: 'Water' },
-                { value: 'electricity', label: 'Electricity' },
-              ]}
-            />
-          </div>
-          <div className="mt-4 h-72">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="grid gap-4 lg:grid-cols-3"
+      >
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>Actual use compared with your goal</CardTitle>
+              <SegmentedToggle<Metric>
+                value={metric}
+                onChange={setMetric}
+                options={[
+                  { value: 'water', label: 'Water' },
+                  { value: 'electricity', label: 'Electricity' },
+                ]}
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="mt-4 h-72">
             {chartData.length === 0 ? (
               <div className="flex h-full items-center justify-center rounded-xl bg-[#F6FBF4] text-sm text-[#0B3D2E]/70">
                 No readings yet. Add your first reading below to see your chart.
@@ -570,131 +654,183 @@ export function TrackerPage() {
                 </ComposedChart>
               </ResponsiveContainer>
             )}
-          </div>
+          </CardContent>
           <p className="mt-2 text-xs text-[#0B3D2E]/70">Red bars are above the goal.</p>
-        </div>
+        </Card>
 
-        <div className={`${CARD} space-y-5`}>
-          <h2 className="font-bold text-[#0B3D2E]">Set your saving goal</h2>
-          {renderGoalSlider('water')}
-          {renderGoalSlider('electricity')}
-          {period === 'daily' && scope === 'household' && (
-            <p className="rounded-xl bg-[#F6FBF4] p-3 text-xs text-[#0B3D2E]">
-              Daily goals decide which days earn points, so changing them recalculates points.
-            </p>
-          )}
-        </div>
-      </div>
+        <Card className="space-y-5">
+          <CardHeader>
+            <CardTitle className="font-bold text-[#0B3D2E]">Set your saving goal</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {renderGoalSlider('water')}
+            {renderGoalSlider('electricity')}
+            {period === 'daily' && scope === 'household' && (
+              <p className="rounded-xl bg-[#F6FBF4] p-3 text-xs text-[#0B3D2E]">
+                Daily goals decide which days earn points, so changing them recalculates points.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
 
       {/* Add a reading + records */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className={`${CARD} space-y-3`}>
-          <h2 className="font-bold text-[#0B3D2E]">Add a reading</h2>
-          <label className="block text-sm font-medium text-[#0B3D2E]">
-            Date
-            <input type="date" className={`${INPUT} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-[#0B3D2E]">
-            Water used (L)
-            <input className={`${INPUT} mt-1`} inputMode="decimal" placeholder="Example: 180" value={waterInput} onChange={(e) => setWaterInput(e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium text-[#0B3D2E]">
-            Electricity used (kWh)
-            <input className={`${INPUT} mt-1`} inputMode="decimal" placeholder="Example: 12" value={powerInput} onChange={(e) => setPowerInput(e.target.value)} />
-          </label>
-          {formError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
-          <button type="button" onClick={submitUsage} className="w-full rounded-full bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-[#B6FF3B] hover:opacity-90">
-            Save reading
-          </button>
-        </div>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="grid gap-4 lg:grid-cols-3"
+      >
+        <Card className="space-y-3">
+          <CardHeader>
+            <CardTitle className="font-bold text-[#0B3D2E]">Add a reading</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <label className="block text-sm font-medium text-[#0B3D2E]">
+              Date
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1" />
+            </label>
+            <label className="block text-sm font-medium text-[#0B3D2E]">
+              Water used (L)
+              <Input inputMode="decimal" placeholder="Example: 180" value={waterInput} onChange={(e) => setWaterInput(e.target.value)} className="mt-1" />
+            </label>
+            <label className="block text-sm font-medium text-[#0B3D2E]">
+              Electricity used (kWh)
+              <Input inputMode="decimal" placeholder="Example: 12" value={powerInput} onChange={(e) => setPowerInput(e.target.value)} className="mt-1" />
+            </label>
+            {formError && <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
+            >{formError}</motion.p>}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={submitUsage}
+              className="w-full rounded-full bg-[#0B3D2E] px-4 py-2.5 text-sm font-semibold text-[#B6FF3B] hover:opacity-90 transition-colors"
+            >
+              Save reading
+            </motion.button>
+          </CardContent>
+        </Card>
 
-        <div className={`${CARD} lg:col-span-2`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold text-[#0B3D2E]">Your records</h2>
-            {state.role === 'staff' && (
-              <button
-                type="button"
-                onClick={applyDemoCorrection}
-                className="rounded-full border-2 border-[#0B3D2E] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:bg-[#B6FF3B]"
-              >
-                Demo correction
-              </button>
-            )}
-          </div>
-          {records.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
-              No records for this view yet.
-            </p>
-          ) : (
-            <ul className="mt-4 max-h-80 divide-y divide-[#0B3D2E]/10 overflow-y-auto pr-1">
-              {records.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <div className="text-sm font-semibold text-[#0B3D2E]">{e.date}</div>
-                    <div className="text-sm text-[#0B3D2E]/80">
-                      {fmt(e.waterLiters)} L · {fmt(e.electricityKwh)} kWh
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle className="font-bold text-[#0B3D2E]">Your records</CardTitle>
+              {state.role === 'staff' && (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.05 }}
+                  onClick={applyDemoCorrection}
+                  className="rounded-full border-2 border-[#0B3D2E] px-4 py-1.5 text-sm font-semibold text-[#0B3D2E] hover:bg-[#B6FF3B] transition-colors"
+                >
+                  Demo correction
+                </motion.button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {records.length === 0 ? (
+              <p className="mt-4 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
+                No records for this view yet.
+              </p>
+            ) : (
+              <ul className="mt-4 max-h-80 divide-y divide-[#0B3D2E]/10 overflow-y-auto pr-1">
+                {records.map((e) => (
+                  <motion.li
+                    key={e.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:bg-[#0B3D2E]/20 rounded-lg transition-colors"
+                  >
+                    <div>
+                      <div className="text-sm font-semibold text-[#0B3D2E]">{e.date}</div>
+                      <div className="text-sm text-[#0B3D2E]/80">
+                        {fmt(e.waterLiters)} L · {fmt(e.electricityKwh)} kWh
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {e.corrected && (
-                      <span className="rounded-full bg-[#B6FF3B]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0B3D2E]">Corrected</span>
-                    )}
-                    {!e.corrected && looksUnusual(e) && (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
-                    )}
-                    {state.role === 'staff' && (
-                      <button
-                        type="button"
-                        onClick={() => setEditing(e)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10"
-                      >
-                        <Pencil size={12} /> Correct
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+                    <div className="flex items-center gap-2">
+                      {e.corrected && (
+                        <span className="rounded-full bg-[#B6FF3B]/70 px-2.5 py-0.5 text-xs font-semibold text-[#0B3D2E]">Corrected</span>
+                      )}
+                      {!e.corrected && looksUnusual(e) && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Unusual reading</span>
+                      )}
+                      {state.role === 'staff' && (
+                        <button
+                          type="button"
+                          onClick={() => setEditing(e)}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#0B3D2E]/30 px-3 py-1 text-xs font-semibold text-[#0B3D2E] hover:bg-[#0B3D2E]/10 transition-colors"
+                        >
+                          <Pencil size={12} /> Correct
+                        </button>
+                      )}
+                    </div>
+                  </motion.li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
 
       {/* Rules + correction log */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className={CARD}>
-          <h2 className="font-bold text-[#0B3D2E]">How points work</h2>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#0B3D2E]">
-            {POINT_RULE_EXPLANATIONS.map((rule) => (
-              <li key={rule}>{rule}</li>
-            ))}
-          </ul>
-        </div>
-        <div className={CARD}>
-          <h2 className="font-bold text-[#0B3D2E]">Correction log</h2>
-          {state.correctionLogs.length === 0 ? (
-            <p className="mt-3 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
-              No corrections yet. When a reading is fixed, the old and new values are kept here.
-            </p>
-          ) : (
-            <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-              {state.correctionLogs.map((c) => (
-                <li key={c.id} className="rounded-xl bg-[#F6FBF4] p-3 text-sm text-[#0B3D2E]">
-                  <div className="font-semibold">
-                    {c.date} ({c.scope})
-                  </div>
-                  <div>
-                    {fmt(c.oldWaterLiters)} L → {fmt(c.newWaterLiters)} L · {fmt(c.oldElectricityKwh)} kWh →{' '}
-                    {fmt(c.newElectricityKwh)} kWh
-                  </div>
-                  <div className="text-xs text-[#0B3D2E]/70">
-                    {c.reason} · {new Date(c.correctedAt).toLocaleString()}
-                  </div>
-                </li>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5 }}
+        className="grid gap-4 lg:grid-cols-2"
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-bold text-[#0B3D2E]">How points work</CardTitle>
+          </CardHeader>
+          <CardContent className="mt-3">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-[#0B3D2E]">
+              {POINT_RULE_EXPLANATIONS.map((rule) => (
+                <li key={rule}>{rule}</li>
               ))}
             </ul>
-          )}
-        </div>
-      </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-bold text-[#0B3D2E]">Correction log</CardTitle>
+          </CardHeader>
+          <CardContent className="mt-3">
+            {state.correctionLogs.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-[#F6FBF4] p-4 text-sm text-[#0B3D2E]/70">
+                No corrections yet. When a reading is fixed, the old and new values are kept here.
+              </p>
+            ) : (
+              <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+                {state.correctionLogs.map((c) => (
+                  <motion.li
+                    key={c.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="rounded-xl bg-[#F6FBF4] p-3 text-sm text-[#0B3D2E]"
+                  >
+                    <div className="font-semibold">
+                      {c.date} ({c.scope})
+                    </div>
+                    <div>
+                      {fmt(c.oldWaterLiters)} L → {fmt(c.newWaterLiters)} L · {fmt(c.oldElectricityKwh)} kWh →{' '}
+                      {fmt(c.newElectricityKwh)} kWh
+                    </div>
+                    <div className="text-xs text-[#0B3D2E]/70">
+                      {c.reason} · {new Date(c.correctedAt).toLocaleString()}
+                    </div>
+                  </motion.li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
 
       {editing && (
         <CorrectionModal
@@ -706,7 +842,7 @@ export function TrackerPage() {
           }}
         />
       )}
-    </div>
+    </motion.div>
   );
 }
 

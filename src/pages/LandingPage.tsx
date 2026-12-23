@@ -83,7 +83,12 @@ function BackgroundBlobs() {
 
 function SiteHeader({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
   return (
-    <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 md:px-8">
+    <motion.header
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 md:px-8"
+    >
       <a href="/" className="flex items-center gap-2" aria-label="GreenBlock home">
         <span className="flex size-9 items-center justify-center rounded-xl bg-gb-primary text-gb-primary-fg">
           <Leaf className="size-5" aria-hidden="true" />
@@ -91,19 +96,21 @@ function SiteHeader({ dark, onToggle }: { dark: boolean; onToggle: () => void })
         <span className="font-gb-heading text-xl font-extrabold tracking-tight">GreenBlock</span>
       </a>
       <div className="flex items-center gap-2">
-        <button
+        <motion.button
           type="button"
           onClick={onToggle}
           aria-label="Toggle light and dark mode"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
           className="flex size-9 items-center justify-center rounded-full text-gb-fg transition hover:bg-gb-secondary"
         >
           {dark ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
-        </button>
+        </motion.button>
         <GlowLink href="/login" size="sm">
           Launch App
         </GlowLink>
       </div>
-    </header>
+    </motion.header>
   );
 }
 
@@ -331,11 +338,16 @@ export function LandingPage() {
         <HeroCopy />
         <MapShowcase />
       </main>
-      <footer className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 pb-5 md:px-8">
+      <motion.footer
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 1.4, duration: 0.5 }}
+        className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 pb-5 md:px-8"
+      >
         <span className="h-px flex-1 bg-gb-border" aria-hidden="true" />
         <p className="text-sm text-gb-muted">Built for a cleaner neighbourhood.</p>
         <span className="h-px flex-1 bg-gb-border" aria-hidden="true" />
-      </footer>
+      </motion.footer>
     </div>
   );
 }
